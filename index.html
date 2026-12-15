@@ -613,21 +613,26 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(a&&!a.closest('#modal')&&ACT[a.dataset.act])ACT[a.dataset.act](a);
 });
 /* ---------- groceries (Microsoft To Do through the Google script; see google/Groceries.gs) ---------- */
-const groc={items:[],err:'',list:'Groceries',at:0,pend:new Set()};
+const groc={items:[],err:'',list:'Groceries',at:0,pend:new Set(),busy:false,tries:0};
 async function loadGroc(){
-  if(!cfg.backend)return;
+  if(!cfg.backend||groc.busy)return;
+  groc.busy=true;  // one request at a time; render() runs often and must not start more
   try{const r=await fetch(S.url('g_list'));const j=await r.json();
-    if(j.error)throw new Error(j.error);groc.items=j.items||[];groc.list=j.list||'Groceries';groc.err='';groc.at=Date.now()}
-  catch(e){groc.err=/bad key|unknown action/.test(String(e.message))?'Update the Google script (add Groceries.gs) to show the grocery list.':String(e.message||e)}
+    if(j.error)throw new Error(j.error);groc.items=j.items||[];groc.list=j.list||'Groceries';groc.err='';groc.at=Date.now();groc.tries=0}
+  catch(e){const m=String(e.message||e);groc.at=groc.at||Date.now();
+    groc.err=/bad key|unknown action/.test(m)?'Update the Google script (add Groceries.gs) to show the grocery list.':
+      /fetch|network|load failed/i.test(m)?'Can’t reach Google right now. Trying again shortly.':m;
+    if(/fetch|network|load failed/i.test(m)&&++groc.tries<=3)setTimeout(loadGroc,20e3*groc.tries)}
+  finally{groc.busy=false}
   if(view==='shop')render();
 }
 function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'groceries.html'+(cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
 function renderShop(M){
   if(!cfg.backend){M.innerHTML='<div class="set"><div class="card"><h3>🛒 Groceries</h3><p>Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.</p></div></div>';return}
-  if(!groc.at&&!groc.err)loadGroc();
+  if(!groc.at&&!groc.err&&!groc.busy)loadGroc();
   M.innerHTML=`<div class="shop"><div><h2 style="margin:.2rem 0 .8rem">🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2>
     ${groc.err?`<div class="card"><p>${esc(groc.err)}</p></div>`:''}
-    <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
+    <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.err?'':groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
     <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button></div></div>
     <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to photograph the fridge, pick Paprika recipes and add what's missing.</p><div id="gqr"></div></div></div>`;
   try{const q=qrcode(0,'M');q.addData(grocUrl());q.make();$('#gqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
