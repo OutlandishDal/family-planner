@@ -33,6 +33,8 @@ function groceryGet_(a, p) {
   try {
     if (a === 'g_list') return grocList_();
     if (a === 'g_status') return grocStatus_();
+    if (a === 'g_recipes') return recipeList_();
+    if (a === 'g_recipe') return recipeOne_(p.id);
     return { error: 'unknown action' };
   } catch (err) { return { error: String(err.message || err) }; }
 }
@@ -225,9 +227,38 @@ function recipesLoad_() {
 }
 function recipesSave_(s) { recipeFile_().setContent(JSON.stringify(s)); }
 
+const STORE_V = 2; // 2 = with categories and directions
 function slim_(r) {
   return { name: r.name, hash: r.hash || '', ing: String(r.ingredients || '').slice(0, 3000), rating: r.rating || 0,
-    time: r.total_time || r.cook_time || '', fav: !!r.on_favorites };
+    time: r.total_time || r.cook_time || '', fav: !!r.on_favorites, cats: r.categories || [],
+    dir: String(r.directions || '').slice(0, 6000), serv: r.servings || '', src: r.source_url || '' };
+}
+
+/* category ids -> names (an export file already has names) */
+function catNames_(store, r) {
+  const map = {};
+  (store.cats || []).forEach(c => map[c.uid] = c.name);
+  return (r.cats || []).map(c => map[c] || (/^[0-9A-F-]{30,}$/i.test(c) ? '' : c)).filter(String);
+}
+
+/** Light list for browsing: every recipe's name, categories and time. */
+function recipeList_() {
+  const store = recipesLoad_(), out = [], count = {};
+  Object.keys(store.recipes).forEach(u => {
+    const r = store.recipes[u], cats = catNames_(store, r);
+    cats.forEach(c => count[c] = (count[c] || 0) + 1);
+    out.push({ id: u, name: r.name, cats: cats, time: r.time || '', fav: !!r.fav, rating: +r.rating || 0 });
+  });
+  out.sort((a, b) => a.name.localeCompare(b.name));
+  return { recipes: out, cats: Object.keys(count).sort().map(c => ({ name: c, n: count[c] })),
+    synced: store.synced || '', old: store.v !== STORE_V };
+}
+
+function recipeOne_(id) {
+  const store = recipesLoad_(), r = store.recipes[id];
+  if (!r) return { error: 'Recipe not found. It may have been deleted in Paprika.' };
+  return { id: id, name: r.name, ing: r.ing, dir: r.dir || '', time: r.time || '', serv: r.serv || '', src: r.src || '',
+    cats: catNames_(store, r), rating: +r.rating || 0 };
 }
 
 /**
@@ -238,7 +269,9 @@ function syncRecipes() {
   const t0 = Date.now(), store = recipesLoad_();
   const list = paprika_('recipes/') || [];
   const seen = {}, todo = [];
-  list.forEach(r => { seen[r.uid] = 1; const old = store.recipes[r.uid]; if (!old || old.hash !== r.hash) todo.push(r.uid); });
+  const all = store.v !== STORE_V; // first run of this version: fetch everything again to get categories
+  try { store.cats = paprika_('categories/') || store.cats || []; } catch (e) {}
+  list.forEach(r => { seen[r.uid] = 1; const old = store.recipes[r.uid]; if (all ? !(old && old.v2) : (!old || old.hash !== r.hash)) todo.push(r.uid); });
   Object.keys(store.recipes).forEach(u => { if (!seen[u]) delete store.recipes[u]; });
   let done = 0;
   for (let i = 0; i < todo.length && Date.now() - t0 < 240e3; i += 8) {
@@ -249,12 +282,13 @@ function syncRecipes() {
         if (resp.getResponseCode() !== 200) return;
         const r = JSON.parse(resp.getContentText()).result || {};
         done++;
-        if (r.in_trash) delete store.recipes[batch[k]]; else store.recipes[batch[k]] = slim_(r);
+        if (r.in_trash) delete store.recipes[batch[k]]; else { store.recipes[batch[k]] = slim_(r); if (all) store.recipes[batch[k]].v2 = 1; }
       });
     Utilities.sleep(1200);
   }
   store.synced = new Date().toISOString();
   store.left = Math.max(0, todo.length - done);
+  if (!store.left) { store.v = STORE_V; Object.keys(store.recipes).forEach(u => delete store.recipes[u].v2); }
   recipesSave_(store);
   Logger.log('Recipes saved: ' + Object.keys(store.recipes).length + '. Updated now: ' + done + (store.left ? '. Still to fetch: ' + store.left + ' (run syncRecipes again)' : ''));
   return store.left;
@@ -271,7 +305,7 @@ function importPaprikaExport() {
       if (r && r.name) store.recipes[r.uid || Utilities.getUuid()] = slim_(r);
     } catch (e) {}
   });
-  store.synced = new Date().toISOString(); store.from = f.getName();
+  store.synced = new Date().toISOString(); store.from = f.getName(); store.v = STORE_V;
   recipesSave_(store);
   Logger.log('Imported ' + Object.keys(store.recipes).length + ' recipes from ' + f.getName());
 }

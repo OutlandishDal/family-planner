@@ -178,6 +178,22 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .mrow .grow{flex:1}
 #qr svg,#qr img{background:#fff;padding:.6rem;border-radius:.6rem;width:12rem;height:12rem}
 code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size:.95em;word-break:break-all}
+/* Recipes */
+#modal form.rx{width:min(68rem,96vw);height:min(52rem,92vh);grid-template-rows:auto auto auto 1fr auto;align-content:stretch}
+.rx .rlist{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.5rem;align-content:start;padding:.2rem}
+.rx .rlist .item{background:rgba(255,255,255,.045);border:1px solid var(--line);font-weight:600;padding:.6rem .75rem}
+.rx .chips{max-height:7.5rem;overflow:auto;padding:.2rem}
+.rx .chip small{opacity:.6;margin-left:.3rem}
+#modal form.rv{width:min(72rem,96vw);max-height:94vh;grid-template-rows:auto auto 1fr auto}
+.rv .cols2{display:grid;grid-template-columns:minmax(16rem,1fr) 1.4fr;gap:1.2rem;overflow:auto;min-height:0}
+.rv .ing{display:grid;gap:.35rem;align-content:start}
+.rv .ing .chip{text-align:left;border-radius:.7rem;font-size:1.1rem}
+.rv .dir{white-space:pre-wrap;font-size:1.15rem;line-height:1.5;color:var(--txt)}
+.rv .meta{color:var(--mut);font-size:1.05rem}
+.mcell .rb{font-size:.8em;opacity:.7}
+.rv .cols2>div,.rv .ing{min-width:0}.rv .ing .chip{white-space:normal;overflow-wrap:anywhere}
+.rv .mbtns,.rx .mbtns{flex-wrap:wrap}
+@media (max-width:700px){.rv .cols2{grid-template-columns:1fr}#modal form.rv,#modal form.rx{padding:1rem}.rv .mbtns .btn{flex:1 1 40%}}
 /* Modal */
 #modal{position:fixed;inset:0;background:rgba(5,10,16,.7);display:grid;place-items:center;z-index:9}
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
@@ -456,10 +472,10 @@ function render(){
   }
   else if(view==='meals'){
     const ws=addD(weekStart(t),weekOff*7),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}</div>
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
-    ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v):'+'}</button></td>`}).join('')}</tr>`).join('')}
-    </table><p class="hint">Press OK on a box to type the meal. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
+    ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
+    </table><p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
@@ -557,11 +573,11 @@ const ACT={
   addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'person',l:'🙂 Person'}]}],
     v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else ACT.addTask({dataset:{m:''}})},0)})},
   go(b){go(b.dataset.v)},
-  editMeal(b){const day=b.dataset.day,k=b.dataset.m,lab=MEALS.find(x=>x[0]===k),dd=new Date(day+'T12:00');
-    form(lab[1]+' · '+DNL[dd.getDay()]+' '+dd.getDate(),[{name:'t',label:'What’s for '+lab[1].toLowerCase()+'?',value:(mealDay(dd)[k]||''),ph:'e.g. Tacos'}],
-      v=>{const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={});if(v.t)m[k]=v.t;else delete m[k];if(!Object.keys(m).length)delete ms[day];
-        /* tidy: forget meals more than 8 weeks old */const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()},
-      (mealDay(dd)[k])&&(()=>{delete data.meals[day][k];change()}))},
+  editMeal(b){const day=b.dataset.day,k=b.dataset.m,lab=MEALS.find(x=>x[0]===k),dd=new Date(day+'T12:00'),cur=mealDay(dd),when=lab[1]+' · '+DNL[dd.getDay()]+' '+dd.getDate();
+    const typeOwn=()=>form(when,[{name:'t',label:'What’s for '+lab[1].toLowerCase()+'?',value:(cur[k]||''),ph:'e.g. Tacos'}],v=>setMeal(day,k,v.t,v.t===cur[k]?cur[k+'r']:''),cur[k]&&(()=>setMeal(day,k,'')));
+    const pick=()=>pickRecipe(x=>{setMeal(day,k,x.name,x.id);toast(x.name+' for '+lab[1].toLowerCase())},{title:'📖 '+when,typeOwn});
+    if(cur[k+'r'])showRecipe(cur[k+'r'],[{label:'🔄 Change',fn:pick},{label:'✏️ Type instead',fn:typeOwn},{label:'🗑 Clear',fn:()=>setMeal(day,k,'')}]);
+    else if(cfg.backend&&(rx.list&&rx.list.length||!rx.err))pick();else typeOwn()},
   clearKind(b){const k=b.dataset.kind;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to delete them all';return}
     if(k==='chores'){data.chores=[];data.choreDone={}}else data[k]=[];change();toast('Deleted')},
   camToggle(){data.camsOff=!data.camsOff;change()},
@@ -633,7 +649,7 @@ function renderShop(M){
   M.innerHTML=`<div class="shop"><div><h2 style="margin:.2rem 0 .8rem">🛒 ${esc(groc.list)}${groc.items.length?` · ${groc.items.length}`:''}</h2>
     ${groc.err?`<div class="card"><p>${esc(groc.err)}</p></div>`:''}
     <div class="glist">${groc.items.map(x=>`<button class="item${groc.pend.has(x.id)?' done':''}" data-f data-k="g-${esc(x.id)}" data-act="grocDone" data-id="${esc(x.id)}"><span class="box">${groc.pend.has(x.id)?'✓':''}</span><span class="lbl">${esc(x.title)}${x.note?`<small>${esc(x.note.split('\n')[0])}</small>`:''}</span></button>`).join('')||(groc.err?'':groc.at?'<div class="emptyc">🎉 The list is empty</div>':'<div class="emptyc">Loading…</div>')}
-    <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button></div></div>
+    <button class="add" data-f data-k="gadd" data-act="grocAdd">+ Add item</button><button class="add" data-f data-k="grx" data-act="recipes">📖 Recipes</button></div></div>
     <div class="card side"><h3>📸 Dinner ideas</h3><p>Scan to photograph the fridge, pick Paprika recipes and add what's missing.</p><div id="gqr"></div></div></div>`;
   try{const q=qrcode(0,'M');q.addData(grocUrl());q.make();$('#gqr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
@@ -649,6 +665,90 @@ Object.assign(ACT,{
     grocPost({a:'g_add',items:[{title:v.t}]}).then(j=>{toast(j.added.length?'Added':'Already on the list');loadGroc()}).catch(()=>toast('Could not add to To Do'))})}
 });
 setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
+/* ---------- recipes (Paprika, copied into Drive by google/Groceries.gs) ---------- */
+const rx={list:null,cats:[],err:'',busy:null};
+try{const c=JSON.parse(localStorage.getItem('fp-recipes')||'null');if(c){rx.list=c.recipes;rx.cats=c.cats}}catch(e){}
+function loadRecipes(force){
+  if(!cfg.backend)return Promise.resolve();
+  if(rx.busy)return rx.busy;
+  if(rx.list&&!force&&rx.at&&Date.now()-rx.at<30*60e3)return Promise.resolve();
+  rx.busy=fetch(S.url('g_recipes')).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);
+      rx.list=j.recipes||[];rx.cats=j.cats||[];rx.old=j.old;rx.err='';rx.at=Date.now();
+      try{localStorage.setItem('fp-recipes',JSON.stringify({recipes:rx.list,cats:rx.cats}))}catch(e){}})
+    .catch(e=>{const m=String(e.message||e);rx.err=/unknown action|bad key/.test(m)?'Update the Google script (new Groceries.gs) to browse recipes.':/fetch|network/i.test(m)?'Can’t reach Google right now.':m})
+    .finally(()=>{rx.busy=null});
+  return rx.busy;
+}
+setTimeout(()=>loadRecipes(),6000);
+const fmtTime=t=>t?' · '+esc(t):'';
+/* Picker: browse by category or search. onPick(recipe) gets {id,name}; opts.title, opts.typeOwn (callback) */
+function pickRecipe(onPick,opts){
+  opts=opts||{};const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
+  const M=$('#modal');let cat='',q='';
+  M.innerHTML=`<form class="rx"><h3>${esc(opts.title||'📖 Recipes')}</h3>
+    <input name="q" data-f data-k="rxq" placeholder="Search your recipes" autocomplete="off">
+    <div class="chips" id="rxc"></div><div class="rlist" id="rxl"></div>
+    <div class="mbtns">${opts.typeOwn?'<button type="button" class="btn" data-f data-rx="own">✏️ Type it instead</button>':''}<button type="button" class="btn" data-f data-rx="close">Close</button></div></form>`;
+  M.hidden=false;const fm=M.querySelector('form');
+  function draw(){
+    if(!rx.list){$('#rxl').innerHTML=`<div class="emptyc">${rx.err?esc(rx.err):'Loading your recipes…'}</div>`;$('#rxc').innerHTML='';return}
+    const favN=rx.list.filter(r=>r.fav).length;
+    $('#rxc').innerHTML=[['','All',rx.list.length]].concat(favN?[['★','★ Favourites',favN]]:[]).concat(rx.cats.map(c=>[c.name,c.name,c.n]))
+      .map(([v,l,n])=>`<button type="button" class="chip${v===cat?' on':''}" data-f data-cat="${esc(v)}">${esc(l)}<small>${n}</small></button>`).join('');
+    const words=q.toLowerCase().split(/\s+/).filter(String);
+    const hits=rx.list.filter(r=>(!cat||(cat==='★'?r.fav:r.cats.includes(cat)))&&words.every(w=>r.name.toLowerCase().includes(w)));
+    $('#rxl').innerHTML=hits.map(r=>`<button type="button" class="item" data-f data-k="rx-${esc(r.id)}" data-rid="${esc(r.id)}"><span class="lbl">${r.fav?'★ ':''}${esc(r.name)}<small>${esc(r.cats.slice(0,2).join(', '))}${fmtTime(r.time)}</small></span></button>`).join('')
+      ||`<div class="emptyc">${rx.old&&cat?'Categories show after the recipes are copied again (run syncRecipes in the Google script).':'No recipes match.'}</div>`;
+  }
+  draw();loadRecipes().then(()=>{if(M.contains(fm))draw()});
+  fm.addEventListener('submit',e=>e.preventDefault());
+  fm.elements.q.addEventListener('input',e=>{q=e.target.value.trim();draw()});
+  fm.addEventListener('click',e=>{
+    const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;draw();const n=fm.querySelector(`[data-cat="${CSS.escape(cat)}"]`);n&&n.focus();return}
+    const r=e.target.closest('[data-rid]');if(r){const x=rx.list.find(y=>y.id===r.dataset.rid);close();onPick(x);return}
+    const b=e.target.closest('[data-rx]');if(b){close();if(b.dataset.rx==='own')opts.typeOwn()}});
+  setTimeout(()=>{const f=TOUCH?fm.elements.q:(fm.querySelector('[data-rid]')||fm.querySelector('[data-cat]')||fm.elements.q);f&&f.focus()},50);
+}
+/* One recipe: ingredients (tick to add to the grocery list), steps, and actions. acts: [{label,fn}] */
+async function showRecipe(id,acts){
+  const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
+  const M=$('#modal'),base=(rx.list||[]).find(r=>r.id===id)||{name:'Recipe'};
+  M.innerHTML=`<form class="rv"><h3>${esc(base.name)}</h3><div class="meta">Loading…</div><div></div><div class="mbtns"><button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;M.hidden=false;
+  M.querySelector('[data-rv]').addEventListener('click',close);
+  let r;try{const res=await fetch(S.url('g_recipe')+'&id='+encodeURIComponent(id));r=await res.json();if(r.error)throw new Error(r.error)}
+  catch(e){if(!M.hidden)M.querySelector('.meta').textContent=/unknown action/.test(e.message)?'Update the Google script (new Groceries.gs) to see recipes.':String(e.message||e);return}
+  if(M.hidden)return;
+  const ing=String(r.ing||'').split('\n').map(x=>x.trim()).filter(String);
+  M.innerHTML=`<form class="rv"><h3>${esc(r.name)}</h3><div class="meta">${[r.time&&'⏱ '+esc(r.time),r.serv&&'🍽 '+esc(r.serv),r.cats.length&&esc(r.cats.join(', '))].filter(Boolean).join(' · ')}</div>
+    <div class="cols2"><div><label>Ingredients · tick what you need to buy</label><div class="ing">${ing.map((x,i)=>/:$/.test(x)&&x.length<40?`<b style="margin-top:.4rem">${esc(x)}</b>`:`<button type="button" class="chip" data-f data-k="ing-${i}" data-ing="${i}">${esc(x)}</button>`).join('')}</div></div>
+      <div class="dir">${esc(r.dir||'No steps saved for this recipe.')}</div></div>
+    <div class="mbtns"><button type="button" class="btn pri" data-f data-rv="buy" disabled>Add to ${esc(groc.list)}</button>${(acts||[]).map((a,i)=>`<button type="button" class="btn" data-f data-rv="a${i}">${esc(a.label)}</button>`).join('')}<button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;
+  const fm=M.querySelector('form'),buyB=fm.querySelector('[data-rv="buy"]');
+  const upd=()=>{const n=fm.querySelectorAll('[data-ing].on').length;buyB.disabled=!n;buyB.textContent=n?`Add ${n} to ${groc.list}`:`Tick ingredients to add to ${groc.list}`};upd();
+  fm.addEventListener('submit',e=>e.preventDefault());
+  fm.addEventListener('click',async e=>{
+    const c=e.target.closest('[data-ing]');if(c){c.classList.toggle('on');upd();return}
+    const b=e.target.closest('[data-rv]');if(!b)return;const k=b.dataset.rv;
+    if(k==='close'){close();return}
+    if(k==='buy'){const items=[...fm.querySelectorAll('[data-ing].on')].map(x=>({title:ing[+x.dataset.ing],note:'For: '+r.name}));buyB.disabled=true;buyB.textContent='Adding…';
+      try{const j=await grocPost({a:'g_add',items});toast(`Added ${j.added.length}${j.skipped.length?`, ${j.skipped.length} already on the list`:''}`);fm.querySelectorAll('[data-ing].on').forEach(x=>x.classList.remove('on'));loadGroc()}
+      catch(err){toast(/not connected/.test(err.message)?'Connect Microsoft To Do first':'Could not add to the list')}upd();return}
+    const a=(acts||[])[+k.slice(1)];if(a){close();a.fn(r)}});
+  const f=fm.querySelector('[data-ing]')||buyB;if(!TOUCH)f.focus();
+}
+/* put a recipe on a day's meal (from the Recipes screen) */
+function planRecipe(r){
+  const t=new Date(),days=[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i=>addD(t,i));
+  form('Plan '+r.name,[{name:'day',type:'pick',label:'Day',value:dkey(t),options:days.map(d=>({v:dkey(d),l:(dkey(d)===dkey(t)?'Today':DN[d.getDay()]+' '+d.getDate())}))},
+    {name:'m',type:'pick',label:'Meal',value:'d',options:MEALS.map(([k,l,e])=>({v:k,l:e+' '+l}))}],
+    v=>{setMeal(v.day,v.m,r.name,r.id);toast('Planned for '+(MEALS.find(x=>x[0]===v.m)||[])[1])})
+}
+function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]||(ms[day]={});
+  if(text){m[k]=text;if(rid)m[k+'r']=rid;else delete m[k+'r']}else{delete m[k];delete m[k+'r']}
+  if(!MEALS.some(([x])=>m[x]))delete ms[day];
+  const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()}
+function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
+Object.assign(ACT,{recipes(){browseRecipes()}});
 function go(v){view=v;weekOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`);t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */

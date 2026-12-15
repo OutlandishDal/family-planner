@@ -97,6 +97,8 @@ If you add the Redirect URI after registering: **Authentication**, then **Add a 
 2. Add script properties `PAPRIKA_EMAIL` and `PAPRIKA_PASSWORD`.
 3. Run `syncRecipes`. It copies recipe names and ingredients into `family-planner-recipes.json` in your Drive, a few at a time. If the log says some are still left, run it again. Then run `installRecipeSync` so it refreshes every night.
 
+**Browsing recipes:** on the Meals tab, press OK on a breakfast, lunch or dinner box to pick a recipe by category or search (or type the meal instead). A 📖 box opens the recipe: tick ingredients to add them to the grocery list. The 📖 Recipes button on Meals and Shop opens the same browser. After updating `Groceries.gs` to this version, run `syncRecipes` once (it re-copies every recipe to pick up categories and steps).
+
 Paprika has no official way in, so this uses the same sync its apps use, read only. If Paprika ever changes that and it stops working: in Paprika, export all recipes, put the `.paprikarecipes` file in Google Drive, and run `importPaprikaExport`.
 
 **4. Claude, for reading photos and picking recipes (5 minutes)**
