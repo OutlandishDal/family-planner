@@ -45,6 +45,7 @@ function groceryPost_(b) {
     if (b.a === 'g_done') return grocDone_(b.id);
     if (b.a === 'g_photo') return fridgePhoto_(b.images || []);
     if (b.a === 'g_suggest') return suggest_(b.have || [], b.wish || '', b.skip || []);
+    if (b.a === 'g_sync') { const left = syncRecipes(); return Object.assign({ ok: true, left: left }, recipeList_()); }
     return { error: 'unknown action' };
   } catch (err) { return { error: String(err.message || err) }; }
 }
