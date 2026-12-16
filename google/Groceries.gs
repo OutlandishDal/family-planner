@@ -1,5 +1,6 @@
 /**
  * Family Planner: groceries.
+ * Version: dev  (tv\Push-Script.ps1 replaces this with the date, time and git commit when it uploads)
  * Shows your Microsoft To Do grocery list on the TV, reads fridge photos with Claude,
  * suggests Paprika recipes that use what you have, and adds what's missing to the list.
  *
@@ -56,6 +57,7 @@ function groceryPost_(b) {
 function grocStatus_() {
   const r = recipesLoad_();
   return {
+    version: typeof SCRIPT_VERSION === 'string' ? SCRIPT_VERSION : '',
     microsoft: !!prop_('MS_REFRESH'), list: prop_('TODO_LIST', 'Groceries'),
     paprika: !!prop_('PAPRIKA_EMAIL'), recipes: Object.keys(r.recipes).length, synced: r.synced || '',
     claude: !!prop_('ANTHROPIC_API_KEY'), staples: staples_()

@@ -1,5 +1,6 @@
 /**
  * Family Planner: Google Apps Script backend.
+ * Version: dev  (tv\Push-Script.ps1 replaces this with the date, time and git commit when it uploads)
  * Runs as you, reads your Google Calendars and keeps the planner's
  * chores, to dos and notes in one file in your Google Drive.
  *
@@ -8,6 +9,7 @@
  * 2. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
  * 3. Copy the web app URL and add ?k=YOUR_KEY to the end.
  */
+const SCRIPT_VERSION = 'dev'; // stamped by tv\Push-Script.ps1, shown in g_status
 const KEY = 'change-me-to-a-long-random-word';
 const FILE_NAME = 'family-planner-data.json';
 // ---- What the TV never sees. Filtering happens here, inside Google, so hidden events never leave your account. ----
