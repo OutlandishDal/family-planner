@@ -27,6 +27,8 @@ Arrow keys move between items, OK ticks a chore or to do, Back closes a window a
 
 ⚙ → Phone remote shows a QR code. Scan it and the phone becomes a remote (`remote.html`): arrows, OK, Back, jump to a screen, change the week, show or hide people, and type into the selected text box on the TV. Like Snowglass, the TV and phone talk through a private random channel on ntfy.sh, so nothing needs to be set up and it works on any network. The channel name is made once per screen and kept on it.
 
+The top of the phone remote is **＋ Add to the planner**: pick To do, Chore, Meal or Note, type it (or use the 🎤 on your phone keyboard to talk), pick who and when, and tap Add. The TV saves it and the phone shows what was added.
+
 Weather comes from Open-Meteo (free, no key). The town is set in ⚙ (Tsawwassen by default).
 
 ## Connect Google: two ways

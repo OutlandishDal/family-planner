@@ -13,20 +13,24 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family
 body{display:flex;flex-direction:column;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
-header{display:flex;align-items:center;gap:.75rem;padding:1.1rem 2rem .7rem}
+header{display:grid;grid-template-columns:auto auto auto 1fr auto;grid-template-rows:auto auto;column-gap:1.4rem;row-gap:.55rem;align-items:center;padding:.7rem 2rem .6rem}
+/* TV header: the page menu across the top, clock / weather / Add new below it, the QR on the right over both rows */
+header>nav{grid-row:1;grid-column:1/5;justify-self:start;margin:0}
+header>.clk{grid-row:2;grid-column:1}header>#wx{grid-row:2;grid-column:2}header>.addi{grid-row:2;grid-column:3}
+header>.hr{grid-row:1/3;grid-column:5;margin:0}
 #clock{font-size:3.2rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
 #date{font-size:1.15rem;color:var(--mut);margin-top:.2rem;white-space:nowrap}
 #wx{font-size:1.1rem;color:var(--mut);line-height:1.5;border-left:1px solid var(--line);padding-left:1.4rem}
 #wx b{color:var(--txt);font-size:1.45rem;font-weight:700}
 #wx span{white-space:nowrap}
 .hr{margin-left:auto;display:flex;align-items:center;gap:1rem}
-.hs2{display:flex;flex-direction:column;align-items:flex-end;gap:.45rem}
+.hs2{display:flex;flex-direction:column;align-items:stretch;gap:.45rem}
 #wx{flex:none}#wx span,#wx{white-space:nowrap}
 #sync{display:flex;align-items:center;gap:.45rem;white-space:nowrap;font-size:.95rem;color:var(--mut);margin-top:.25rem}
 #sync::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:#ffb020}
 #sync.ok::before{background:#36e06a;box-shadow:0 0 .4rem #36e06a}
 #sync.bad::before{background:#ff6b6b}
-.addi{border:1px solid var(--line);font-weight:650;white-space:nowrap}
+.addi{border:1px solid var(--line);white-space:nowrap;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;padding:.45rem .9rem;flex:none}.addi b{font-size:1.2rem;font-weight:700}.addi small{font-size:.8rem;color:var(--mut)}
 /* weather strip (Today): next 24 hours of rain like the Snowglass snow chart, then the next days */
 #wxs{display:flex;gap:1rem;padding:0 2rem .6rem;align-items:stretch}
 .hrs{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem .8rem .35rem;display:flex;flex-direction:column}
@@ -69,6 +73,7 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .tev.past{opacity:.45}
 .emptyc{border-radius:.8rem;background:rgba(255,255,255,.045);border:1px solid var(--line);padding:.9rem .8rem;color:var(--mut);font-size:1.1rem;text-align:center;margin-bottom:.5rem}
 .emptyc .ic{display:block;font-size:1.5rem;margin-bottom:.3rem}
+.emptyc.loading{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}
 .ev{display:flex;gap:.7rem;padding:.55rem .7rem;border-radius:.8rem;background:var(--panel2);margin-bottom:.45rem;font-size:1.25rem;border-left:.3rem solid var(--c)}
 .ev .t{color:var(--mut);min-width:4.6rem;font-variant-numeric:tabular-nums;font-size:1.1rem;padding-top:.08rem}
 .ev.past{opacity:.45}
@@ -138,7 +143,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .score b{color:var(--acc);font-size:1.6rem}
 /* header QR codes */
 #hqr{display:flex;gap:.5rem}
-#hqr{margin:-1rem 0 -.8rem}
+#hqr{margin:0}
 #hqr div{display:flex;flex-direction:row-reverse;align-items:center;gap:.4rem;font-size:.85rem;color:var(--mut)}
 #hqr span{writing-mode:vertical-rl;transform:rotate(180deg)}
 #hqr i{display:block;background:#fff;padding:0;border-radius:.35rem;line-height:0}
@@ -150,6 +155,10 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 #cams figcaption{position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.55);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
 #cams figcaption small{font-weight:400;opacity:.75;margin-left:.5rem}
 #cams .clk{position:absolute;right:.6rem;top:.6rem;background:rgba(0,0,0,.55);padding:.25rem .7rem;border-radius:.5rem;font-size:1.4rem;font-weight:700}
+#cams .cbar{position:absolute;left:50%;top:.6rem;transform:translateX(-50%);display:flex;gap:.5rem;align-items:center;background:rgba(0,0,0,.6);padding:.35rem;border-radius:999px}
+#cams .cbar button{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:.4rem 1rem;font-size:1.15rem;cursor:pointer}
+#cams .cbar .cx{background:#ff6b6b;border-color:#ff6b6b;font-weight:700}
+#cams .cbar span{font-size:.95rem;opacity:.75;padding:0 .6rem 0 .3rem;white-space:nowrap}
 #cams figure.bad img{opacity:0}#cams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
 /* Meals */
 .mcell{width:100%;min-height:3.6rem;border-radius:.7rem;border:2px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:.4rem .5rem;line-height:1.2}
@@ -182,7 +191,9 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 #modal form.rx{width:min(68rem,96vw);height:min(52rem,92vh);grid-template-rows:auto auto auto auto 1fr auto;align-content:stretch}
 .rx .rlist{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:.5rem;align-content:start;padding:.2rem}
 .rx .rlist .item{background:rgba(255,255,255,.045);border:1px solid var(--line);font-weight:600;padding:.6rem .75rem}
-.rx .chips{max-height:7.5rem;overflow:auto;padding:.2rem}
+.rx .chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:.2rem;scrollbar-width:none}.rx .chips .chip{flex:none}
+.rx .rlist .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rx .rlist .messy{color:#ffb020;font-weight:600}
 .rx .chip small{opacity:.6;margin-left:.3rem}
 #modal form.rv{width:min(72rem,96vw);max-height:94vh;grid-template-rows:auto auto 1fr auto}
 .rv .cols2{display:grid;grid-template-columns:minmax(16rem,1fr) 1.4fr;gap:1.2rem;overflow:auto;min-height:0}
@@ -191,11 +202,24 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .rv .dir{white-space:pre-wrap;font-size:1.15rem;line-height:1.5;color:var(--txt)}
 .rv .meta{color:var(--mut);font-size:1.05rem}
 .mcell .rb{font-size:.8em;opacity:.7}
+.mcell{overflow:hidden;overflow-wrap:anywhere}
+.mlist{display:flex;flex-direction:column;gap:.8rem}
+.mday{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem}
+.mday.today{border-color:var(--acc)}
+.mday h4{margin:.1rem 0 .4rem;font-size:1.15rem}.mday.today h4{color:var(--acc)}
+.mrow2{display:flex;align-items:center;gap:.8rem;width:100%;background:transparent;border:0;border-top:1px solid var(--line);padding:.65rem .2rem;text-align:left;cursor:pointer;font-size:1.1rem;color:var(--mut)}
+.mrow2 .ml{flex:none;width:7.5rem}.mrow2 .mv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow2.on .mv{color:var(--txt);font-weight:600}
 .rv .cols2>div,.rv .ing{min-width:0}.rv .ing .chip{white-space:normal;overflow-wrap:anywhere}
 .rv .mbtns,.rx .mbtns{flex-wrap:wrap}
 @media (max-width:700px){.rv .cols2{grid-template-columns:1fr}#modal form.rv,#modal form.rx{padding:1rem}.rv .mbtns .btn{flex:1 1 40%}}
 /* Modal */
 #modal{position:fixed;inset:0;background:rgba(5,10,16,.7);display:grid;place-items:center;z-index:9}
+#modal.gm{background:rgba(5,10,16,.35);display:block}
+.gmenu{position:absolute;display:flex;flex-direction:column;gap:.2rem;min-width:19rem;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem;box-shadow:0 .8rem 2rem rgba(0,0,0,.5)}
+.gi{background:transparent;border:2px solid transparent;border-radius:.7rem;text-align:left;padding:.6rem .9rem;font-size:1.2rem;color:var(--txt);cursor:pointer;white-space:nowrap}
+.gi:focus,.gi:hover{border-color:var(--focus);background:rgba(92,196,255,.12);outline:none}
+.sethd{grid-column:1/-1}
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
 #modal h3{margin:0;font-size:1.6rem}
 #modal label{display:grid;gap:.3rem;font-size:1.05rem;color:var(--mut)}
@@ -214,7 +238,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 @media (max-width:760px){
  html{font-size:13px}
  body{overflow:auto}
- header{flex-wrap:wrap;padding:.8rem 1rem .4rem;gap:.8rem}
+ header{display:flex;flex-wrap:wrap;padding:.8rem 1rem .4rem;gap:.8rem}
  #clock{font-size:2.4rem}
  .hr{margin-left:0}
  #hqr{display:none}
@@ -224,7 +248,12 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
  .tab{font-size:1.15rem;white-space:nowrap}
  main{padding:.4rem 1rem 2rem;overflow:visible}
  .cols{grid-auto-flow:row;grid-auto-columns:auto;height:auto;grid-template-rows:none}
- .week{grid-template-columns:1fr;height:auto;grid-template-rows:none}
+ .week{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:none}.day{min-width:0}
+ /* chores chart on a phone: chore name on its own line, the 7 days under it */
+ table.chart:not(.meals),table.chart:not(.meals) tbody{display:block}
+ table.chart:not(.meals) tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin-bottom:.6rem}
+ table.chart:not(.meals) th:first-child{display:none}table.chart:not(.meals) td.name{grid-column:1/-1}
+ table.chart:not(.meals) td,table.chart:not(.meals) th{padding:0;min-width:0}
  .wk2{height:auto}.bars{grid-template-columns:1fr;max-height:none}.bar{grid-column:auto!important;grid-row:auto!important}
  .chart{font-size:1.05rem}
 }
@@ -234,8 +263,9 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 <header>
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
+  <button class="btn addi" data-f data-k="additem" data-act="addItem"><b>＋ Add new</b><small>chore · to do · meal · note</small></button>
   <nav id="tabs"></nav>
-  <div class="hr"><div id="hqr"></div><button class="btn addi" data-f data-k="additem" data-act="addItem">+ Add</button></div>
+  <div class="hr"><div id="hqr"></div></div>
 </header>
 <div id="wxs" hidden></div>
 <main id="main"></main>
@@ -247,6 +277,8 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 (function(){
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const narrow=()=>innerWidth<=760;
+let _nw=null;addEventListener('resize',()=>{const n=narrow();if(_nw!==null&&n!==_nw&&typeof render==='function')try{render()}catch(e){}_nw=n});
 const uid=()=>Math.random().toString(36).slice(2,10);
 const DAY=864e5,DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DNL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const pad=n=>String(n).padStart(2,'0'),dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -262,20 +294,19 @@ const EMOJI=['🙂','😎','🦄','🐶','🐱','⚽','🎨','🎮','🌸','🚀
 const LS='fp-data-v1',LSC='fp-config-v1';
 function sample(){
   const m=[{id:'m1',name:'Dallas',color:COLORS[0],emoji:'😎'},{id:'m2',name:'Rebecca',color:COLORS[1],emoji:'🌸'},{id:'m3',name:'Nicole',color:COLORS[2],emoji:'🎨',allowance:10},{id:'m4',name:'Hayden',color:COLORS[3],emoji:'🚀',allowance:10},{id:'m5',name:'Walker',color:COLORS[4],emoji:'⚽',allowance:5}];
-  const all=[0,1,2,3,4,5,6];
-  return {rev:0,sample:true,members:m,calMap:{},
-    chores:[{id:uid(),title:'Make bed',member:'m3',days:all,pts:1},{id:uid(),title:'Make bed',member:'m4',days:all,pts:1},{id:uid(),title:'Feed the dog',member:'m3',days:[1,3,5],pts:2},{id:uid(),title:'Feed the dog',member:'m4',days:[0,2,4,6],pts:2},{id:uid(),title:'Empty dishwasher',member:'m4',days:[1,2,3,4,5],pts:2},{id:uid(),title:'Take out bins',member:'m1',days:[2],pts:1},{id:uid(),title:'Water plants',member:'m2',days:[0,3],pts:1},{id:uid(),title:'Tidy room',member:'m5',days:[0,3,6],pts:2},{id:uid(),title:'Set the table',member:'m5',days:[1,2,3,4,5],pts:1}],
-    choreDone:{},
-    tasks:[{id:uid(),title:'Book dentist',member:'m2',due:'',done:false},{id:uid(),title:'Return library books',member:'m3',due:dkey(addD(new Date(),2)),done:false},{id:uid(),title:'Buy birthday gift',member:'m1',due:dkey(addD(new Date(),4)),done:false},{id:uid(),title:'Science project',member:'m4',due:dkey(addD(new Date(),5)),done:false}],
-    notes:[{id:uid(),text:'Grocery: milk, eggs, apples, pasta',member:'',color:NOTE_COLORS[0]},{id:uid(),text:'Movie night Friday! 🍿',member:'m4',color:NOTE_COLORS[2]},{id:uid(),text:'Wi-Fi guest password is on the fridge',member:'m1',color:NOTE_COLORS[3]}]};
+  return {rev:0,sample:true,members:m,calMap:{},chores:[],choreDone:{},tasks:[],notes:[]};
 }
 function sampleEvents(){
   const t=sod(new Date()),E=(d,h,m,dur,title,who)=>{const s=new Date(addD(t,d));s.setHours(h,m);return {title,start:s.toISOString(),end:new Date(+s+dur*6e4).toISOString(),allDay:false,cal:'sample',who}};
   const A=(d,n,title,who)=>({title,start:new Date(addD(t,d)).toISOString(),end:new Date(addD(t,d+n)).toISOString(),allDay:true,cal:'sample',who});
   return [E(0,8,0,30,'School drop-off','m1'),E(0,15,30,60,'Soccer practice','m3'),E(0,18,0,60,'Family dinner',''),E(0,19,30,45,'Piano lesson','m4'),E(1,9,0,60,'Dentist','m2'),E(1,16,0,90,'Swim club','m4'),E(2,12,0,60,'Lunch with Pat','m1'),E(2,17,0,60,'Soccer practice','m3'),E(3,10,0,120,'Work offsite','m2'),E(4,18,30,120,'Movie night',''),E(5,9,30,90,'Soccer game','m3'),E(5,14,0,180,'Birthday party','m4'),E(6,11,0,60,'Brunch at Grandma’s',''),E(0,13,0,90,'Hockey','m5'),E(3,16,30,60,'Hockey','m5'),A(-1,4,'Grandparents visiting',''),A(2,5,'Ski trip','m1'),A(0,2,'Science fair week','m4'),E(0,22,0,180,'Late flight home','m2')];
 }
-let data=load(LS);if(!data||data.sample)data=sample();let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:true},load(LSC)||{});
-let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dirty=false,lastSync='',syncErr='';
+let data=load(LS);const hadLocal=!!(data&&!data.sample);if(!data||data.sample)data=sample();
+/* until the first download from Google, say "Loading" instead of "No chores" / "Nothing scheduled" */
+let dataLoaded=false,evLoaded=false;
+const busyD=()=>!!store()&&!dataLoaded&&!hadLocal,busyE=()=>!!store()&&!evLoaded;
+const LOADING='<div class="emptyc loading"><span class="ic spin">⏳</span>Loading…</div>';let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:false},load(LSC)||{});
+let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dayOff=0,dirty=false,lastSync='',syncErr='';
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
 function change(){data.sample=false;data.rev=Date.now();dirty=true;saveLocal();render();pushSoon()}
@@ -340,10 +371,10 @@ const G={
     const b='fp'+uid(),meta=JSON.stringify({name:FN,parents:['appDataFolder']});
     const r=await gFetch(UPL+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:`--${b}\r\nContent-Type: application/json\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`});
     gFileId=(await r.json()).id},
-  async events(){
+  async events(from,days){
     const cl=await (await gFetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&maxResults=100')).json();
     const cals=(cl.items||[]).filter(c=>c.selected!==false&&!c.hidden);
-    const t0=addD(sod(new Date()),-7).toISOString(),t1=addD(sod(new Date()),29).toISOString();
+    const f0=from||addD(sod(new Date()),-7),t0=f0.toISOString(),t1=addD(f0,days||36).toISOString();
     const lists=await Promise.all(cals.map(c=>gFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=${encodeURIComponent(t0)}&timeMax=${encodeURIComponent(t1)}`).then(r=>r.json()).catch(()=>({items:[]}))));
     const name=c=>c.summaryOverride||c.summary;
     const at=x=>x.dateTime?new Date(x.dateTime).toISOString():new Date(x.date+'T00:00').toISOString();
@@ -356,7 +387,7 @@ const S={
   async get(a,x){const r=await fetch(S.url(a)+(x||''));const j=await r.json();if(j.error)throw new Error(j.error);return j},
   load(){return S.get('load')},
   async save(){const r=await fetch(S.url('save'),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({data})});const j=await r.json();if(!j.ok)throw new Error(j.error||'save failed')},
-  events(){return S.get('events','&days=21')}
+  events(from,days){return S.get('events','&days='+(days||36)+(from?'&from='+dkey(from):''))}
 };
 const store=()=>gOn()?G:cfg.backend?S:null;
 
@@ -376,19 +407,27 @@ async function pull(){
       else if(j&&!j.members&&!data.sample){await push()}
       syncErr='';lastSync=new Date();}
   catch(e){syncErr=errMsg(e,'Can’t reach Google')}
+  if(!dataLoaded){dataLoaded=true;render()}
   showSync();
 }
 /* all-day events arrive as instants in the script's time zone; snap them to this screen's midnights */
 function snapMid(x){const d=new Date(x);d.setHours(d.getHours()+12,0,0,0);d.setHours(0);return d.toISOString()}
 function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)}return e}
+/* events: the next few weeks are kept fresh; browsing further (e.g. February) fetches that stretch when you get there */
+let baseEv=[],baseFrom=0,baseTo=0,extra={};
+function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
+function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(ws,-1),b=+addD(ws,8);if(a>=baseFrom&&b<=baseTo)return;
+  const f=addD(ws,-7),k=dkey(f);if(Object.keys(extra).some(x=>{const s0=+new Date(x+'T00:00');return a>=s0&&b<=s0+28*DAY}))return;
+  extra[k]=null;st.events(f,28).then(j=>{extra[k]=(j.events||[]).map(fixAllDay);mergeEv();render()}).catch(()=>{delete extra[k]})}
 async function pullEvents(){
   const st=store();
   if(!st){events=cfg.sampleEvents?sampleEvents():[];render();return}
-  try{const j=await st.events();events=(j.events||[]).map(fixAllDay);calendars=j.calendars||[];syncErr='';lastSync=new Date();render()}
+  try{const j=await st.events();baseEv=(j.events||[]).map(fixAllDay);baseFrom=+addD(sod(new Date()),-7);baseTo=+addD(sod(new Date()),29);extra={};mergeEv();calendars=j.calendars||[];syncErr='';lastSync=new Date();render()}
   catch(e){syncErr=errMsg(e,'Can’t reach Google Calendar')}
+  if(!evLoaded){evLoaded=true;render()}
   showSync();
 }
-function showSync(){try{headerQr()}catch(e){}const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Syncing…'}
+function showSync(){try{headerQr()}catch(e){}const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Loading from Google…'}
 
 /* which family member an event belongs to */
 /* whose event: your ⚙ choice, then a name in the title (kids' events on a parent's calendar), then the calendar's name, else Family */
@@ -422,19 +461,50 @@ function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.en
 
 /* chores */
 const choreKey=(d,c)=>dkey(d)+'|'+c.id;
-const choresOn=(d,mid)=>data.chores.filter(c=>c.member===mid&&c.days.includes(d.getDay()));
+/* garbage night: a chore with pickup (1=Mon..5=Fri) is due the evening before the City of Delta pickup.
+   Delta collects garbage, green can and recycling weekly; a stat holiday on or before your day that week moves pickup one day later. */
+function statHols(y){const nth=(m,wd,n)=>{const d=new Date(y,m,1);d.setDate(1+((wd-d.getDay()+7)%7)+7*(n-1));return d},
+  lastMonBefore=(m,day)=>{const d=new Date(y,m,day-1);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+  const a=y%19,b=Math.floor(y/100),c=y%100,dd=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),hh=(19*a+b-dd-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-hh-k)%7,m=Math.floor((a+11*hh+22*l)/451),
+    em=Math.floor((hh+l-7*m+114)/31)-1,ed=((hh+l-7*m+114)%31)+1,easter=new Date(y,em,ed);
+  const L=[new Date(y,0,1),nth(1,1,3),addD(easter,-2),addD(easter,1),lastMonBefore(4,25),new Date(y,6,1),nth(7,1,1),nth(8,1,1),new Date(y,8,30),nth(9,1,2),new Date(y,10,11),new Date(y,11,25),new Date(y,11,26)];
+  /* a holiday on a weekend is observed on the next weekday */
+  const out=new Set();L.forEach(d=>{d=new Date(d);while(d.getDay()===0||d.getDay()===6||out.has(dkey(d)))d.setDate(d.getDate()+1);out.add(dkey(d))});return out}
+const _sh={};const isHol=d=>{const y=d.getFullYear();return (_sh[y]||(_sh[y]=statHols(y))).has(dkey(d))};
+function pickupDate(ws,wd){let p=addD(ws,wd-1);for(let x=new Date(ws);x<=p;x=addD(x,1))if(isHol(x)){p=addD(p,1);break}return p}
+const binEve=(d,wd)=>{const tm=addD(sod(d),1);return dkey(pickupDate(weekStart(tm),wd))===dkey(tm)};
+const dueOn=(c,d)=>c.pickup?binEve(d,+c.pickup):c.days.includes(d.getDay());
+const choresOn=(d,mid)=>data.chores.filter(c=>c.member===mid&&dueOn(c,d));
 /* stars possible this week, % earned, and the allowance that buys */
-function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&c.days.includes(d.getDay()))s+=c.pts||1})}return s}
+function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&dueOn(c,d))s+=c.pts||1})}return s}
 const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
 /* % counts only chores due up to today (a kid who is caught up sees 100%); the dollars count against the whole week */
 function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upTo=today>6?null:today<0?-1:today;
   const full=possible(m.id,ws),p=possible(m.id,ws,upTo),st=stars(m.id,ws),pc=p?Math.min(100,Math.round(st/p*100)):(st?100:0),a=+m.allowance||0;
+  const min=+m.minPts||0;
+  if(min)return {st,p:min,pc:Math.min(100,Math.round(st/min*100)),a,min,amt:st>=min?a:0};
   return {st,p,pc,a,amt:full?a*Math.min(1,st/full):0}}
-function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(c.member===mid&&data.choreDone[choreKey(d,c)])s+=c.pts||1})}return s}
+const doneBy=(c,d)=>{const v=data.choreDone[choreKey(d,c)];return !v?null:typeof v==='string'?v:c.member};
+function stars(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{if(doneBy(c,d)===mid)s+=c.pts||1})}return s}
 
 /* ---------- views ---------- */
 const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['shop','🛒 Shop'],['settings','⚙']];
-function tabs(){$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')}
+function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
+  +`<button class="tab" data-f data-k="camsbtn" data-act="camShow">📷 Cams</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
+/* ⚙ drop-down: each line opens just that part of Settings */
+const SET_SECS=[['fam','👪 Family members'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['wx','🌦 Weather town'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Google Calendar and sync':'sync','Whose calendar is whose':'cals','Weather, sunrise and sunset':'wx','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+let setSec='';
+function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
+  const items=SET_SECS.filter(([s])=>s!=='cals'||calendars.length);if(window.FPApp)items.push(['exit','🚪 Exit planner']);
+  M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-r.width-10))}px">${items.map(([s,l])=>`<button class="gi" data-f data-k="gs-${s||'all'}" data-sec="${s}">${l}</button>`).join('')}</div>`;
+  M.hidden=false;M.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b){if(!e.target.closest('.gmenu'))close();return}
+    const s=b.dataset.sec;close();if(s==='exit'){ACT.exitApp();return}if(s==='bins'){go('chores');setTimeout(binsForm,0);return}setSec=s;view='settings';render();focusFirst()};
+  const f=M.querySelector('.gi');f&&f.focus()}
+/* Left/Right along the tab row: switch pages; ⚙ → 📷 Cams; Today ← goes over to ＋ Add new */
+function tabStep(dir){const row=[...document.querySelectorAll('#tabs .tab')],i=row.indexOf(document.activeElement),n=row[i+(dir==='right'?1:-1)];
+  if(!n){if(dir==='left'){const a=$('[data-k="additem"]');a&&a.focus()}return}
+  if(n.dataset.tab)go(n.dataset.tab);else n.focus()}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
   try{rSoon()}catch(e){}
@@ -448,47 +518,49 @@ function render(){
       const dn=ch.length-left;
       return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}${p.id?(()=>{const e=earned(p,weekStart(t));return `<span class="st" title="Stars this week">⭐ ${e.st}${e.a?` · ${money(e.amt)}`:' pts'}</span>`})():''}</h2><div class="body">
         ${!p.id?`<div class="sec">🍽 Meals</div>${mealLines(t).map(x=>`<div class="tev" style="--c:#ffd166"><span class="tm">${x.e} ${x.l}</span><span>${esc(x.t)}</span></div>`).join('')||`<button class="add" data-f data-k="addmeal" data-act="go" data-v="meals">+ Plan today’s meals</button>`}`:''}
-        <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>'}
-        ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||'<div class="emptyc">✅ No chores today</div>'}`:''}
+        <div class="sec">Today</div>${evs.map(e=>evHtml(e,t)).join('')||(busyE()?LOADING:'<div class="emptyc"><span class="ic">📅</span>✨ Nothing scheduled today</div>')}
+        ${!p.id&&choresOn(t,'').length?`<div class="sec">🙌 Up for grabs</div>${choresOn(t,'').map(c=>choreItem(c,t)).join('')}`:''}
+        ${p.id?`<div class="sec">Chores · ${dn}/${ch.length} done${ch.length?`<i class="ring" style="--p:${Math.round(dn/ch.length*100)}"></i>`:''}</div>${ch.map(c=>choreItem(c,t)).join('')||(busyD()?LOADING:'<div class="emptyc">✅ No chores today</div>')}`:''}
         <div class="sec">To do</div>${tk.map(taskItem).join('')||''}
         <button class="add" data-f data-k="addt-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to-do</button>
       </div></section>`}).join('')}</div>`;
   }
   else if(view==='week'){
-    const ws=addD(weekStart(t),weekOff*7),we=+addD(ws,7),col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
+    const ws=addD(weekStart(t),weekOff*7+dayOff),we=+addD(ws,7);ensureRange(ws);const _u=0,col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
     const inWeek=events.filter(e=>+new Date(e.start)<we&&+new Date(e.end)>+ws&&shown(e));
     /* bars: multi-day events packed into lanes */
     const bars=inWeek.filter(multiDay).map(e=>({e,a:Math.max(0,col(new Date(e.start))),b:Math.min(6,col(new Date(+new Date(e.end)-1)))})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
     const lanes=[];bars.forEach(x=>{let l=lanes.findIndex(end=>end<x.a);if(l<0){l=lanes.length;lanes.push(-1)}lanes[l]=x.b;x.l=l});
     const people=[...data.members,FAMILY],hid=cfg.hide||[];
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}
       <span class="who">${people.map(p=>`<button class="pchip${hid.includes(p.id)?'':' on'}" style="--c:${p.color}" data-f data-k="pc-${p.id}" data-act="hideWho" data-m="${p.id}"><span class="box">${hid.includes(p.id)?'':'✓'}</span>${p.emoji} ${esc(p.name)}</button>`).join('')}</span></div>
     <div class="wk2">
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
         return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
-        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||'<div class="empty">Free</div>'}</div></div>`}).join('')}</div>
+        return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">${busyE()?'⏳ Loading…':'Free'}</div>`}</div></div>`}).join('')}</div>
     </div>`;
   }
   else if(view==='meals'){
-    const ws=addD(weekStart(t),weekOff*7),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
+    const ws=addD(weekStart(t),weekOff*7+dayOff),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}</div>
+    ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
-    </table><p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
+    </table>`}<p class="hint">Press OK on a box to pick a Paprika recipe (browse by category or search) or type the meal. 📖 means it’s a recipe: OK opens it. Dinner also shows on each day of the Week screen, and today’s meals show in the Family column on Today.</p>`;
   }
   else if(view==='chores'){
     const ws=weekStart(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    const rows=data.members.flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m})));
-    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
+    const rows=[...data.members,FAMILY].flatMap(m=>data.chores.filter(c=>c.member===m.id).map(c=>({c,m:m.id?m:{...FAMILY,emoji:'🙌',name:'Up for grabs'}})));
+    M.innerHTML=`<div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${e.min-e.st} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)} of ${money(e.a)}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
-    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>c.days.includes(d.getDay())?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?'✓':''}</button></td>`:'<td><div class="cell na"></div></td>').join('')}</tr>`).join('')}
+    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${m.emoji} ${esc(m.name)} · ${c.pts||1}⭐</small></td>${days.map(d=>dueOn(c,d)?`<td><button class="cell${data.choreDone[choreKey(d,c)]?' on':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${data.choreDone[choreKey(d,c)]?(c.member?'✓':who(doneBy(c,d)).emoji):''}</button></td>`:`<td><div class="cell na" data-f data-k="cc-${c.id}-${d.getDay()}" tabindex="-1"></div></td>`).join('')}</tr>`).join('')}
     </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>`;
   }
   else if(view==='tasks'){
     const people=[...data.members,FAMILY];
     M.innerHTML=`<div class="cols">${people.map(p=>{const tk=data.tasks.filter(x=>x.member===p.id).sort((a,b)=>a.done-b.done||(a.due||'9').localeCompare(b.due||'9'));
-      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}</h2><div class="body">${tk.map(x=>`<div style="display:flex;gap:.3rem;align-items:center">${taskItem(x)}<button class="btn" data-f data-k="et-${x.id}" data-act="editTask" data-id="${x.id}" aria-label="Edit">✎</button></div>`).join('')||'<div class="empty">All clear</div>'}
+      return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}</h2><div class="body">${tk.map(x=>`<div style="display:flex;gap:.3rem;align-items:center">${taskItem(x)}<button class="btn" data-f data-k="et-${x.id}" data-act="editTask" data-id="${x.id}" aria-label="Edit">✎</button></div>`).join('')||(busyD()?LOADING:'<div class="empty">All clear</div>')}
       <button class="add" data-f data-k="addt2-${p.id}" data-act="addTask" data-m="${p.id}">+ Add to do</button>${tk.some(x=>x.done)?`<button class="add" data-f data-k="clr-${p.id}" data-act="clearDone" data-m="${p.id}">Clear finished</button>`:''}</div></section>`}).join('')}</div>`;
   }
   else if(view==='notes'){
@@ -497,10 +569,11 @@ function render(){
   }
   else if(view==='shop') renderShop(M);
   else if(view==='settings') renderSettings(M);
+  if(busyD()&&['chores','tasks','notes','meals'].includes(view))M.insertAdjacentHTML('afterbegin',`<div class="emptyc loading" style="margin-bottom:1rem">⏳ Loading your family’s chores, to dos, notes and meals from Google…</div>`);
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
 }
-function choreItem(c,d){const on=!!data.choreDone[choreKey(d,c)];return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}"><span class="box">${on?'✓':''}</span><span class="lbl">${esc(c.title)}</span><span class="sub">${c.pts||1} ⭐</span></button>`}
+function choreItem(c,d){const on=!!data.choreDone[choreKey(d,c)],by=!c.member&&on?who(doneBy(c,d)):null;return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}"><span class="box">${on?'✓':''}</span><span class="lbl">${esc(c.title)}</span><span class="sub">${by?by.emoji+' ':''}${c.pts||1} ⭐</span></button>`}
 function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new Date());let s='';
   let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
   const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
@@ -535,6 +608,8 @@ function renderSettings(M){
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
+  if(setSec){M.querySelectorAll('.set>.card').forEach(c=>{const t=(c.querySelector('h3')||{}).textContent||'';c.hidden=(SEC_OF[t.trim()]||'')!==setSec});
+    M.querySelector('.set').insertAdjacentHTML('afterbegin',`<div class="sethd"><button class="btn" data-f data-k="setall" data-act="setAll">⚙ All settings</button></div>`)}
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
@@ -562,12 +637,15 @@ function form(title,fields,onSave,onDelete){
     if(onSave(v)!==false)close()});
   const first=fm.querySelector('input,textarea')||fm.querySelector('[data-f]');first&&first.focus();
 }
-function close(){const M=$('#modal');M.hidden=true;M.innerHTML='';const el=modalReturn&&document.querySelector(`[data-k="${CSS.escape(modalReturn)}"]`);if(el)el.focus();else focusFirst()}
+function close(){const M=$('#modal');M.hidden=true;M.innerHTML='';M.className='';M.onclick=null;const el=modalReturn&&document.querySelector(`[data-k="${CSS.escape(modalReturn)}"]`);if(el)el.focus();else focusFirst()}
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 
 /* ---------- actions ---------- */
 const ACT={
-  chore(b){const k=b.dataset.d+'|'+b.dataset.id;if(data.choreDone[k])delete data.choreDone[k];else{data.choreDone[k]=1;const c=data.chores.find(x=>x.id===b.dataset.id);toast(`Nice! +${c&&c.pts||1} ⭐`)}change()},
+  chore(b){const k=b.dataset.d+'|'+b.dataset.id,c=data.chores.find(x=>x.id===b.dataset.id);if(!c)return;
+    if(data.choreDone[k]){delete data.choreDone[k];change();return}
+    if(!c.member){form('🙌 Who did it? · '+c.title,[{name:'by',type:'member',label:'They get the '+(c.pts||1)+' ⭐',value:''}],v=>{if(!v.by)return false;data.choreDone[k]=v.by;change();toast(`Nice ${who(v.by).name}! +${c.pts||1} ⭐`)});return}
+    data.choreDone[k]=1;toast(`Nice! +${c.pts||1} ⭐`);change()},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
   addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'person',l:'🙂 Person'}]}],
@@ -582,6 +660,8 @@ const ACT={
     if(k==='chores'){data.chores=[];data.choreDone={}}else data[k]=[];change();toast('Deleted')},
   camToggle(){data.camsOff=!data.camsOff;change()},
   camShow(){camsOpen()},
+  gearMenu(){gearMenu()},
+  setAll(){setSec='';render();focusFirst()},
   camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
     v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
@@ -589,7 +669,8 @@ const ACT={
   clearDone(b){data.tasks=data.tasks.filter(x=>!(x.member===b.dataset.m&&x.done));change()},
   addChore(){choreForm({title:'',member:(data.members[0]||{}).id,days:[0,1,2,3,4,5,6],pts:1})},
   editTask(b){taskForm(data.tasks.find(t=>t.id===b.dataset.id))},
-  editChore(b){choreForm(data.chores.find(c=>c.id===b.dataset.id))},
+  editChore(b){const c=data.chores.find(c=>c.id===b.dataset.id);if(c&&c.pickup)binsForm();else choreForm(c)},
+  bins(){binsForm()},
   addNote(){noteForm({text:'',member:'',color:NOTE_COLORS[0]})},
   editNote(b){noteForm(data.notes.find(n=>n.id===b.dataset.id))},
   addMember(){memberForm({name:'',color:COLORS[data.members.length%COLORS.length],emoji:EMOJI[data.members.length%EMOJI.length]})},
@@ -600,7 +681,7 @@ const ACT={
         if(!g){toast('Couldn’t find '+v.q);return}
         data.place={name:[g.name,g.admin1,g.country_code].filter(Boolean).join(', '),lat:g.latitude,lon:g.longitude};change();weather();toast('Weather for '+data.place.name)}).catch(()=>toast('Couldn’t look that up'))})},
   hideWho(b){const h=cfg.hide||(cfg.hide=[]),m=b.dataset.m,i=h.indexOf(m);if(i<0)h.push(m);else h.splice(i,1);saveLocal();render()},
-  wk(b){const d=+b.dataset.d;weekOff=d?weekOff+d:0;render()},
+  wk(b){const d=+b.dataset.d;weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()},
   setBackend(){form('Connect Google script',[{name:'url',label:'Web app address from Apps Script (ends in /exec?k=…)',value:cfg.backend,ph:'https://script.google.com/macros/s/…/exec?k=…'}],v=>{
       if(v.url&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(v.url)){toast('That doesn’t look like an Apps Script address');return false}
       cfg.backend=v.url;if(v.url)cfg.useGoogle=false;saveLocal();lastSync='';syncErr='';if(cfg.backend){pull().then(pullEvents)}else pullEvents();render()})},
@@ -616,11 +697,16 @@ const ACT={
 };
 function taskForm(x){form(x.id?'Edit to do':'New to do',[{name:'title',label:'What needs doing',value:x.title},{name:'member',type:'member',label:'Who',value:x.member,family:true},{name:'due',type:'date',label:'Due (optional)',value:x.due}],
   v=>{if(!v.title)return false;if(x.id)Object.assign(x,v);else data.tasks.push(Object.assign({id:uid(),done:false},v));change()},x.id&&(()=>{data.tasks=data.tasks.filter(t=>t!==x);change()}))}
-function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who',value:c.member},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
-  v=>{if(!v.title||!v.member)return false;v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
+function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out (garbage, green can, recycling)',member:(data.members[0]||{}).id,pickup:'',pts:1};
+  form('🗑 Garbage night',[{name:'pickup',type:'pick',label:'Your City of Delta pickup day (bins out by 7 am). The chore shows the evening before, and moves a day after a stat holiday.',value:c.pickup,options:[1,2,3,4,5].map(n=>({v:n,l:DNL[n]}))},
+    {name:'member',type:'member',label:'Who takes them out (🏠 Family = up for grabs)',value:c.member,family:true},{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+    v=>{if(!v.pickup)return false;v.member=v.member||'';v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change();toast('Garbage night is set')},
+    c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
+function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},{name:'member',type:'member',label:'Who (🏠 Family = up for grabs: anyone can do it and gets the stars)',value:c.member,family:true},{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+  v=>{if(!v.title)return false;v.member=v.member||'';v.pts=+v.pts;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign({id:uid()},v));change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
-function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'allowance',type:'number',label:'Weekly allowance in dollars (earned by % of chore stars; leave empty for none)',value:m.allowance||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
+function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Hayd, Nic)',value:m.aka||''},{name:'allowance',type:'number',label:'Weekly allowance in dollars (leave empty for none)',value:m.allowance||''},{name:'minPts',type:'number',label:'Stars needed each week to get the allowance (leave empty to pay by % of their own chores done)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.name)return false;if(m.id)Object.assign(m,v);else data.members.push(Object.assign({id:uid()},v));change()},
   m.id&&(()=>{const id=m.id;data.members=data.members.filter(x=>x!==m);data.chores=data.chores.filter(c=>c.member!==id);data.tasks.forEach(t=>{if(t.member===id)t.member=''});data.notes.forEach(n=>{if(n.member===id)n.member=''});change()}))}
 
@@ -667,6 +753,11 @@ Object.assign(ACT,{
 setTimeout(loadGroc,3000);setInterval(()=>{if(!document.hidden)loadGroc()},5*60e3);
 /* ---------- recipes (Paprika, copied into Drive by google/Groceries.gs) ---------- */
 const rx={list:null,cats:[],err:'',busy:null};
+/* some Paprika names are whole Facebook captions: show a tidy name and flag them so they can be fixed in Paprika */
+const messy=n=>String(n||'').length>70||/#\w|\s\|\s|\.{3,}|\n/.test(n||'');
+function cleanName(n){let s=String(n||'').replace(/\s+/g,' ').trim();const parts=s.split(/\s\|\s/);if(parts[0].replace(/#\S+/g,'').trim().length>3)s=parts[0];
+  s=s.replace(/#\S+/g,'').replace(/\.{3,}|…/g,' ').replace(/\s+/g,' ').trim().replace(/[\s.!,:;-]+$/,'');
+  if(s.length>60)s=s.slice(0,60).replace(/\s+\S*$/,'')+'…';return s||String(n||'Recipe').slice(0,60)}
 try{const c=JSON.parse(localStorage.getItem('fp-recipes')||'null');if(c){rx.list=c.recipes;rx.cats=c.cats}}catch(e){}
 function loadRecipes(force){
   if(!cfg.backend)return Promise.resolve();
@@ -719,11 +810,13 @@ function pickRecipe(onPick,opts){
     const favN=rx.list.filter(r=>r.fav).length;
     $('#rxo').innerHTML=rx.old||!rx.cats.length?`<p class="hint" style="margin:0">${rx.cats.length?'Some categories are still being copied.':'Your Paprika categories haven’t been copied yet.'} <button type="button" class="btn" data-f data-rx="sync">Copy them now</button></p>`:'';
     if(near.length&&cat==='✨')$('#rxo').innerHTML+=`<p class="hint" style="margin:0">Picked to go with ${esc(near.filter(n=>Math.abs(n.off)<=1).map(n=>n.label+': '+n.name).join(' · ')||'the rest of the week')}</p>`;
-    $('#rxc').innerHTML=(opts.near?[['✨','✨ Good picks','']]:[]).concat([['','All',rx.list.length]]).concat(favN?[['★','★ Favourites',favN]]:[]).concat(rx.cats.map(c=>[c.name,c.name,c.n]))
+    const badN=rx.list.filter(r=>messy(r.name)).length;
+    $('#rxc').innerHTML=(opts.near?[['✨','✨ Good picks','']]:[]).concat([['','All',rx.list.length]]).concat(favN?[['★','★ Favourites',favN]]:[]).concat(rx.cats.map(c=>[c.name,c.name,c.n])).concat(badN?[['!','⚠ Fix in Paprika',badN]]:[])
       .map(([v,l,n])=>`<button type="button" class="chip${v===cat?' on':''}" data-f data-cat="${esc(v)}">${esc(l)}<small>${n}</small></button>`).join('');
     const words=q.toLowerCase().split(/\s+/).filter(String);
-    const hits=(cat==='✨'&&!words.length?goodPicks(near,opts.k):rx.list.filter(r=>(!cat||cat==='✨'||(cat==='★'?r.fav:r.cats.includes(cat)))&&words.every(w=>r.name.toLowerCase().includes(w))));
-    $('#rxl').innerHTML=hits.map(r=>`<button type="button" class="item" data-f data-k="rx-${esc(r.id)}" data-rid="${esc(r.id)}"><span class="lbl">${r.fav?'★ ':''}${esc(r.name)}<small>${(n=>n?`<b style="color:#ffb020">${esc(n)}</b> · `:'')(near.length&&clashNote(r,near))}${esc(r.cats.slice(0,2).join(', '))}${fmtTime(r.time)}</small></span></button>`).join('')
+    const hits=(cat==='✨'&&!words.length?goodPicks(near,opts.k):rx.list.filter(r=>(!cat||cat==='✨'||(cat==='★'?r.fav:cat==='!'?messy(r.name):r.cats.includes(cat)))&&words.every(w=>r.name.toLowerCase().includes(w))));
+    $('#rxl').innerHTML=(cat==='!'?'<div class="emptyc" style="grid-column:1/-1">These recipe names are long captions or hashtags (often saved from Facebook). Rename them in the Paprika app and they’ll tidy up here after the next recipe sync.</div>':'')
+      +hits.map(r=>`<button type="button" class="item" data-f data-k="rx-${esc(r.id)}" data-rid="${esc(r.id)}"><span class="lbl"><span class="nm">${r.fav?'★ ':''}${esc(cleanName(r.name))}</span><small>${(n=>n?`<b style="color:#ffb020">${esc(n)}</b> · `:'')(near.length&&clashNote(r,near))}${messy(r.name)?'<span class="messy">⚠ messy name · </span>':''}${esc(r.cats.slice(0,2).join(', '))}${fmtTime(r.time)}</small></span></button>`).join('')
       ||`<div class="emptyc">${rx.old&&cat?'Categories show after the recipes are copied again (run syncRecipes in the Google script).':'No recipes match.'}</div>`;
   }
   draw();loadRecipes(rx.old||!rx.cats.length).then(()=>{if(M.contains(fm))draw()});
@@ -731,7 +824,7 @@ function pickRecipe(onPick,opts){
   fm.elements.q.addEventListener('input',e=>{q=e.target.value.trim();draw()});
   fm.addEventListener('click',e=>{
     const c=e.target.closest('[data-cat]');if(c){cat=c.dataset.cat;draw();const n=fm.querySelector(`[data-cat="${CSS.escape(cat)}"]`);n&&n.focus();return}
-    const r=e.target.closest('[data-rid]');if(r){const x=rx.list.find(y=>y.id===r.dataset.rid);close();onPick(x);return}
+    const r=e.target.closest('[data-rid]');if(r){const x=rx.list.find(y=>y.id===r.dataset.rid);close();onPick(Object.assign({},x,{name:cleanName(x.name)}));return}
     const b=e.target.closest('[data-rx]');if(b&&b.dataset.rx==='sync'){b.disabled=true;b.textContent='Copying… (a minute or two)';
       fetch(cfg.backend,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({a:'g_sync'})}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);
         rx.list=j.recipes;rx.cats=j.cats;rx.old=j.old;rx.at=Date.now();try{localStorage.setItem('fp-recipes',JSON.stringify({recipes:rx.list,cats:rx.cats}))}catch(e){}
@@ -744,13 +837,13 @@ function pickRecipe(onPick,opts){
 async function showRecipe(id,acts){
   const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
   const M=$('#modal'),base=(rx.list||[]).find(r=>r.id===id)||{name:'Recipe'};
-  M.innerHTML=`<form class="rv"><h3>${esc(base.name)}</h3><div class="meta">Loading…</div><div></div><div class="mbtns"><button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;M.hidden=false;
+  M.innerHTML=`<form class="rv"><h3>${esc(cleanName(base.name))}</h3><div class="meta">Loading…</div><div></div><div class="mbtns"><button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;M.hidden=false;
   M.querySelector('[data-rv]').addEventListener('click',close);
   let r;try{const res=await fetch(S.url('g_recipe')+'&id='+encodeURIComponent(id));r=await res.json();if(r.error)throw new Error(r.error)}
   catch(e){if(!M.hidden)M.querySelector('.meta').textContent=/unknown action/.test(e.message)?'Update the Google script (new Groceries.gs) to see recipes.':String(e.message||e);return}
   if(M.hidden)return;
   const ing=String(r.ing||'').split('\n').map(x=>x.trim()).filter(String);
-  M.innerHTML=`<form class="rv"><h3>${esc(r.name)}</h3><div class="meta">${[r.time&&'⏱ '+esc(r.time),r.serv&&'🍽 '+esc(r.serv),r.cats.length&&esc(r.cats.join(', '))].filter(Boolean).join(' · ')}</div>
+  M.innerHTML=`<form class="rv"><h3>${esc(cleanName(r.name))}${messy(r.name)?' <small style="color:#ffb020;font-size:1rem">⚠ messy name in Paprika</small>':''}</h3><div class="meta">${[r.time&&'⏱ '+esc(r.time),r.serv&&'🍽 '+esc(r.serv),r.cats.length&&esc(r.cats.join(', '))].filter(Boolean).join(' · ')}</div>
     <div class="cols2"><div><label>Ingredients · tick what you need to buy</label><div class="ing">${ing.map((x,i)=>/:$/.test(x)&&x.length<40?`<b style="margin-top:.4rem">${esc(x)}</b>`:`<button type="button" class="chip" data-f data-k="ing-${i}" data-ing="${i}">${esc(x)}</button>`).join('')}</div></div>
       <div class="dir">${esc(r.dir||'No steps saved for this recipe.')}</div></div>
     <div class="mbtns"><button type="button" class="btn pri" data-f data-rv="buy" disabled>Add to ${esc(groc.list)}</button>${(acts||[]).map((a,i)=>`<button type="button" class="btn" data-f data-rv="a${i}">${esc(a.label)}</button>`).join('')}<button type="button" class="btn" data-f data-rv="close">Close</button></div></form>`;
@@ -761,7 +854,7 @@ async function showRecipe(id,acts){
     const c=e.target.closest('[data-ing]');if(c){c.classList.toggle('on');upd();return}
     const b=e.target.closest('[data-rv]');if(!b)return;const k=b.dataset.rv;
     if(k==='close'){close();return}
-    if(k==='buy'){const items=[...fm.querySelectorAll('[data-ing].on')].map(x=>({title:ing[+x.dataset.ing],note:'For: '+r.name}));buyB.disabled=true;buyB.textContent='Adding…';
+    if(k==='buy'){const items=[...fm.querySelectorAll('[data-ing].on')].map(x=>({title:ing[+x.dataset.ing],note:'For: '+cleanName(r.name)}));buyB.disabled=true;buyB.textContent='Adding…';
       try{const j=await grocPost({a:'g_add',items});toast(`Added ${j.added.length}${j.skipped.length?`, ${j.skipped.length} already on the list`:''}`);fm.querySelectorAll('[data-ing].on').forEach(x=>x.classList.remove('on'));loadGroc()}
       catch(err){toast(/not connected/.test(err.message)?'Connect Microsoft To Do first':'Could not add to the list')}upd();return}
     const a=(acts||[])[+k.slice(1)];if(a){close();a.fn(r)}});
@@ -780,7 +873,7 @@ function setMeal(day,k,text,rid){const ms=data.meals||(data.meals={}),m=ms[day]|
   const old=dkey(addD(new Date(),-56));Object.keys(ms).forEach(x=>{if(x<old)delete ms[x]});change()}
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
-function go(v){view=v;weekOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`);t&&t.focus()}
+function go(v){setSec='';view=v;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{const r=el.getBoundingClientRect();return r.width&&r.height})}
@@ -788,9 +881,18 @@ const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const f=focusables(),el=f.find(x=>x.closest('#main'))||f.find(x=>!x.classList.contains('tab'))||f[0];el&&el.focus()}
 function move(dir){
   const cur=document.activeElement,list=focusables();
-  if(!cur||!list.includes(cur)){focusFirst();return}
+  if(!cur||!list.includes(cur)){const el=list.find(x=>x.closest('#main'))||list[0];el&&el.focus();return}
+  if(dir==='left'&&cur.closest('table.chart td.name'))return; /* the chore name is the left edge of its row */
   const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
-  for(const el of list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+  /* inside the days, Left/Right stay among the days (so the edge slides the week instead of jumping to the header) */
+  const grid=(dir==='left'||dir==='right')&&cur.closest('.wk2,table.meals');
+  /* Week days: Left/Right go to the next day's column, to the event nearest in height (a scrolling day is never skipped) */
+  const ck=grid&&view==='week'&&/^c-(\d)-/.exec(cur.dataset.k||'');
+  if(ck){const ni=+ck[1]+(dir==='right'?1:-1);
+    if(ni>=0&&ni<=6){const c=[...document.querySelectorAll(`[data-k^="c-${ni}-"]`)];let el=c[0],bd=1e9;
+      c.forEach(x=>{const q=x.getBoundingClientRect(),d=Math.abs(q.top+q.height/2-cy);if(d<bd){bd=d;el=x}});
+      if(el){el.focus();el.scrollIntoView({block:'nearest'});return}}}
+  for(const el of grid?list.filter(x=>grid.contains(x)):list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
     const dx=x-cx,dy=y-cy;let along,side;
     if(dir==='right'){if(q.left<r.right-2&&dx<=4)continue;along=dx;side=Math.abs(dy)}
     else if(dir==='left'){if(q.right>r.left+2&&dx>=-4)continue;along=-dx;side=Math.abs(dy)}
@@ -799,6 +901,13 @@ function move(dir){
     if(along<=0)continue;const s=along+side*2.2;if(s<bs){bs=s;best=el}}
   /* the week bar can wrap onto two lines: Left from the first person goes back to the week arrows, Right from the arrows to the people */
   if((dir==='left'||dir==='right')&&cur.closest('.wkbar')){const row=list.filter(x=>x.closest('.wkbar')),i=row.indexOf(cur),n=row[i+(dir==='left'?-1:1)];if(n)best=n}
+  /* Week and Meals: Right past the last day (or Left past the first) slides the 7 days along by one */
+  if(!best&&(dir==='left'||dir==='right')&&(view==='week'||view==='meals')&&$('#modal').hidden&&cur.closest('.week,.bars,table.meals')){
+    dayOff+=dir==='right'?1:-1;render();
+    const col=dir==='right'?6:0;let el=null;
+    if(view==='meals'){const row=cur.closest('tr'),rows=[...document.querySelectorAll('table.meals tr')],r=rows[row?[...row.parentNode.children].indexOf(row):1];el=r&&r.querySelectorAll('.mcell')[col]}
+    else el=document.querySelector(`[data-k^="c-${col}-"]`)||[...document.querySelectorAll('.week .day')][col]&&document.querySelector('[data-k^="bar-"]');
+    if(el)el.focus();else focusFirst();return}
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(dir==='up'&&$('#modal').hidden){const t=document.querySelector('.tab.on');t&&t.focus()}
 }
@@ -817,7 +926,7 @@ document.addEventListener('keydown',e=>{
     if(typing&&e.target.tagName==='TEXTAREA'){const ta=e.target,atTop=ta.selectionStart===0,atEnd=ta.selectionEnd===ta.value.length;if(dir==='up'&&!atTop||dir==='down'&&!atEnd)return}
     if(e.target.tagName==='SELECT')return;
     e.preventDefault();
-    if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){const i=VIEWS.findIndex(v=>v[0]===view),n=VIEWS[(i+(dir==='right'?1:VIEWS.length-1))%VIEWS.length][0];go(n);return}
+    if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){tabStep(dir);return}
     move(dir);return}
   if(!typing&&/^[1-8]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
@@ -839,15 +948,18 @@ const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
 let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
 function camsOpen(){const el=$('#cams'),L=camList(),n=Math.max(1,Math.ceil(L.length/4)),set=L.slice((camPage%n)*4,(camPage%n)*4+4);camPage++;
   const src=u=>u+(u.includes('?')?'&':'?')+'t='+Math.floor(Date.now()/3e4);
-  el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div>`;
+  el.innerHTML=set.map(c=>`<figure><img src="${esc(src(c.url))}" data-u="${esc(c.url)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(c.name)}<small>live</small></figcaption></figure>`).join('')+`<div class="clk">${hm(new Date())}</div><div class="cbar">${n>1?'<button data-cam="prev">‹ More</button>':''}<button data-cam="exit" class="cx">✕ Exit cams</button>${n>1?'<button data-cam="next">More ›</button>':''}<span>OK or Back exits · ◀ ▶ more cameras</span></div>`;
   el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
   el.hidden=false;clearInterval(camRefresh);camRefresh=setInterval(()=>{el.querySelectorAll('img').forEach(i=>i.src=src(i.dataset.u));const k=el.querySelector('.clk');if(k)k.textContent=hm(new Date())},30e3);
   clearTimeout(camTimer);camTimer=setTimeout(camsClose,camCfg().show*1000)}
 function camsClose(){const el=$('#cams');if(el.hidden)return;el.hidden=true;el.innerHTML='';clearInterval(camRefresh);clearTimeout(camTimer);idleSince=Date.now()}
 function activity(){idleSince=Date.now();if(!$('#cams').hidden){camsClose();return true}return false}
 /* a key while the cameras show only brings the planner back */
-addEventListener('keydown',e=>{if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
-['pointerdown','touchstart'].forEach(t=>addEventListener(t,()=>activity(),true));
+addEventListener('keydown',e=>{if(!$('#cams').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopImmediatePropagation();if(e.key==='ArrowLeft')camPage+=Math.max(1,Math.ceil(camList().length/4))-2;camsOpen();return}
+  if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
+['pointerdown','touchstart'].forEach(t=>addEventListener(t,e=>{if(e.target.closest&&e.target.closest('#cams .cbar'))return;activity()},true));
+$('#cams').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;const a=b.dataset.cam;
+  if(a==='exit')camsClose();else{if(a==='prev')camPage+=Math.max(1,Math.ceil(camList().length/4))-2;camsOpen()}});
 setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Date.now()-idleSince>camCfg().idle*60e3)camsOpen()},15e3);
 
 /* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */
@@ -857,25 +969,39 @@ if(!/^fp-[a-z0-9]{20}$/.test(rTopic||'')){rTopic='fp-'+Array.from(crypto.getRand
 function remoteUrl(){const e=editUrl(),h=e.indexOf('#'),m=!gOn()&&(cfg.backend||'').match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec\?k=([\w-]+)$/);
   return location.origin+location.pathname.replace(/[^/]*$/,'')+'remote.html#'+rTopic+(m?'&s='+m[1]+'&k='+m[2]:h>0?'&'+e.slice(h+1):'')}
 let rLast=0;
+/* the phone remote's Add form: {kind:'task'|'chore'|'note'|'meal', title, member, due, days, pts, day, meal} */
+function phoneAdd(a){const t=String(a.title||'').trim().slice(0,200),who=data.members.some(m=>m.id===a.member)?a.member:'',name=(data.members.find(m=>m.id===who)||FAMILY).name;
+  if(!t)return 'Type something first';
+  const okDay=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
+  if(a.kind==='chore'){
+    const days=(Array.isArray(a.days)?a.days:[0,1,2,3,4,5,6]).map(Number).filter(d=>d>=0&&d<=6);
+    data.chores.push({id:uid(),title:t,member:who,days:days.length?days:[0,1,2,3,4,5,6],pts:[1,2,3,5].includes(+a.pts)?+a.pts:1});change();return who?`⭐ Chore for ${name}: ${t}`:`🙌 Up-for-grabs chore: ${t}`}
+  if(a.kind==='note'){data.notes.unshift({id:uid(),text:t,member:who,color:NOTE_COLORS[data.notes.length%NOTE_COLORS.length]});change();return `📝 Note added`}
+  if(a.kind==='meal'){const k=MEALS.find(x=>x[0]===a.meal)||MEALS[2],d=okDay(a.day)?a.day:dkey(new Date());setMeal(d,k[0],t,typeof a.rid==='string'&&a.rid.length<80?a.rid:'');return `🍽 ${k[1]} ${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${t}`}
+  data.tasks.push({id:uid(),done:false,title:t,member:who,due:okDay(a.due)?a.due:''});change();return `✅ To do for ${name}: ${t}`}
 function rState(){if(!rLast||Date.now()-rLast>10*60e3)return;
-  const ws=addD(weekStart(new Date()),weekOff*7),hid=cfg.hide||[];
+  const ws=addD(weekStart(new Date()),weekOff*7+dayOff),hid=cfg.hide||[];
   const s={view,weekTxt:ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+addD(ws,6).toLocaleDateString(undefined,{month:'short',day:'numeric'}),
     people:[...data.members,FAMILY].map(p=>({id:p.id,name:p.name,emoji:p.emoji,color:p.color,hidden:hid.includes(p.id)}))};
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
 let rTimer=0;const rSoon=()=>{clearTimeout(rTimer);rTimer=setTimeout(rState,400)};
 function rCmd(c){
-  if(c!=='hello'){lastKey=performance.now();if(activity())return}
+  if(c!=='hello'){lastKey=performance.now();if(c!=='cams'&&c!=='camnext'&&activity())return}
   if(c==='hello'){rLast=Date.now();rState();return}
   rLast=Date.now();
   const modal=!$('#modal').hidden,el=document.activeElement;
   if(['up','down','left','right'].includes(c)){
-    if(!modal&&el&&el.classList.contains('tab')&&(c==='left'||c==='right')){const i=VIEWS.findIndex(v=>v[0]===view);go(VIEWS[(i+(c==='right'?1:VIEWS.length-1))%VIEWS.length][0])}
+    if(!modal&&el&&el.classList.contains('tab')&&(c==='left'||c==='right'))tabStep(c)
     else move(c)}
   else if(c==='ok'){if(el&&el.matches('[data-f]')){if(el.matches('input,textarea'))el.focus();else el.click()}else focusFirst()}
   else if(c==='back')window.fpBack();
+  else if(c==='cams'){if($('#cams').hidden)camsOpen();else camsClose()}
+  else if(c==='camnext'){camsOpen()}
   else if(c.startsWith('v:')){if(modal)close();if(VIEWS.some(v=>v[0]===c.slice(2)))go(c.slice(2))}
-  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;render()}
+  else if(c.startsWith('wk:')){if(modal)close();if(view!=='week'&&view!=='meals')go('week');const d=+c.slice(3);weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()}
   else if(c.startsWith('p:')){if(view!=='week')go('week');ACT.hideWho({dataset:{m:c.slice(2)}})}
+  else if(c.startsWith('add:')){let r;try{r=phoneAdd(JSON.parse(c.slice(4)))}catch(e){r='Could not add that'}
+    fetch(RELAY+rTopic,{method:'POST',body:'a:'+JSON.stringify({msg:r})}).catch(()=>{});toast('📱 '+r)}
   else if(c.startsWith('t:')){if(el&&el.matches('input,textarea')){el.value=c.slice(2);el.dispatchEvent(new Event('input',{bubbles:true}))}else toast('Pick a text box on the TV first')}
   rSoon()}
 function rListen(){try{const es=new EventSource(RELAY+rTopic+'/sse');

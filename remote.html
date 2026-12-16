@@ -33,12 +33,43 @@ button.on{background:rgba(92,196,255,.25);border-color:var(--focus)}
 .type{display:flex;gap:8px}.type input{flex:1;min-width:0;font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:48px}
 p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
 [hidden]{display:none!important}
+/* Add card */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{min-height:46px;font-size:15px;padding:0 4px}
+.add label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+.add textarea,.add input[type=date]{width:100%;font:inherit;font-size:17px;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.add textarea{min-height:64px;resize:vertical}
+.add input[type=date]{min-height:46px;color-scheme:dark}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.days button{min-height:40px;padding:0;font-size:14px}
+.go{width:100%;margin-top:14px;background:var(--acc);color:#1a1300;font-weight:750;font-size:18px;border:0}
+.go:disabled{opacity:.5}
+.rxp{margin-top:10px}.rxp input{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.rxc{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}.rxc button{flex:none;min-height:36px;font-size:13px;border-radius:999px;padding:0 12px}
+.rxl{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px}.rxl button{text-align:left;min-height:46px;font-size:15px}.rxl small{display:block;color:var(--mut);font-size:12px}
+.rxsel{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;color:#ffd166}.rxsel button{min-height:34px;font-size:13px;margin-left:auto}
+.msg{margin-top:10px;font-size:15px;min-height:20px}.msg.ok{color:#7ef0a0}.msg.err{color:#ff9b9b}
 .bad{padding:20px;text-align:center}
 </style>
 </head>
 <body>
 <main id="app">
   <header><b>🏠 Family Planner</b><a class="edit" id="edit" hidden>✏️ Edit on my phone</a><span class="st" id="st"><i></i><span>Connecting to the TV…</span></span></header>
+  <section class="card add" id="addCard"><h2>＋ Add to the planner</h2>
+    <div class="seg" id="kind"><button data-k="task" class="on">✅ To do</button><button data-k="chore">⭐ Chore</button><button data-k="meal">🍽 Meal</button><button data-k="note">📝 Note</button></div>
+    <label for="aT" id="aTl">What needs doing?</label>
+    <textarea id="aT" rows="2" placeholder="Type, or tap 🎤 on your keyboard to talk" enterkeyhint="done"></textarea>
+    <div id="fWho"><label>Who</label><div class="chips" id="aWho"></div></div>
+    <div id="fDue"><label for="aDue">Due (optional)</label><div class="chips" id="dueQ"><button data-q="0">Today</button><button data-q="1">Tomorrow</button><button data-q="">No date</button></div><input type="date" id="aDue" style="margin-top:8px"></div>
+    <div id="fDays" hidden><label>Which days</label><div class="days" id="aDays"></div><div class="chips" style="margin-top:8px"><button data-ds="0123456">Every day</button><button data-ds="12345">School days</button><button data-ds="06">Weekends</button></div>
+      <label>Stars</label><div class="chips" id="aPts"><button data-p="1" class="on">1 ⭐</button><button data-p="2">2 ⭐</button><button data-p="3">3 ⭐</button><button data-p="5">5 ⭐</button></div></div>
+    <div id="fMeal" hidden><label>Which meal</label><div class="chips" id="aMeal"><button data-m="b">🥣 Breakfast</button><button data-m="l">🥪 Lunch</button><button data-m="d" class="on">🍝 Dinner</button></div>
+      <label for="aDay">Day</label><input type="date" id="aDay">
+      <div class="rxp" id="rxp"><label>📖 Or pick one of your Paprika recipes</label>
+        <div style="display:flex;gap:8px"><input id="rxq" placeholder="Search recipes" autocomplete="off" enterkeyhint="search"><button type="button" id="rxr" style="flex:none">🎲</button></div>
+        <div class="rxc" id="rxc"></div><div class="rxl" id="rxl"><span class="mut">Loading your recipes…</span></div></div>
+      <div class="rxsel" id="rxsel" hidden><span id="rxn"></span><button type="button" id="rxx">✕ Not a recipe</button></div></div>
+    <button class="go" id="aGo">Add</button>
+    <div class="msg" id="aMsg"></div></section>
   <section class="card"><h2>Move</h2>
     <div class="pad">
       <button data-c="back" aria-label="Back">↩</button><button data-c="up" aria-label="Up">▲</button><span></span>
@@ -49,7 +80,7 @@ p.mut{margin:6px 0 0;font-size:13px;color:var(--mut)}
     <div class="tabs" id="tabs">
       <button data-c="v:today">Today</button><button data-c="v:week">Week</button><button data-c="v:meals">Meals</button>
       <button data-c="v:chores">Chores</button><button data-c="v:tasks">To do</button><button data-c="v:notes">Notes</button>
-      <button data-c="v:settings">⚙ Settings</button>
+      <button data-c="v:settings">⚙ Settings</button><button data-c="cams">📷 Cams</button><button data-c="camnext">📷 Next cams</button>
     </div></section>
   <section class="card" id="weekCard"><h2>Week</h2>
     <div class="row3"><button data-c="wk:-1">‹ Prev</button><button data-c="wk:0">This week</button><button data-c="wk:1">Next ›</button></div>
@@ -72,14 +103,73 @@ function send(c){fetch(R,{method:'POST',body:'c:'+c}).catch(()=>status(false,'Co
 function status(ok,txt){$('#st').classList.toggle('ok',ok);$('#st span').textContent=txt}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)send(b.dataset.c)});
 $('#typeF').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeI').value;send('t:'+v);$('#typeI').value='';$('#typeI').blur()});
+/* ---------- Add form: builds the item here and sends it to the TV, which saves it ---------- */
+/* Paprika recipes come straight from the family's Google script (its address is in this page's link) */
+const P=new URLSearchParams(rest),SCRIPT=P.get('s')&&P.get('k')?'https://script.google.com/macros/s/'+P.get('s')+'/exec?k='+encodeURIComponent(P.get('k')):'';
+const RX={list:null,cats:[],cat:'',err:'',rid:''};
+const messy=n=>String(n||'').length>70||/#\w|\s\|\s|\.{3,}|\n/.test(n||'');
+function cleanName(n){let s=String(n||'').replace(/\s+/g,' ').trim();const parts=s.split(/\s\|\s/);if(parts[0].replace(/#\S+/g,'').trim().length>3)s=parts[0];
+  s=s.replace(/#\S+/g,'').replace(/\.{3,}|…/g,' ').replace(/\s+/g,' ').trim().replace(/[\s.!,:;-]+$/,'');
+  if(s.length>60)s=s.slice(0,60).replace(/\s+\S*$/,'')+'…';return s||String(n||'Recipe').slice(0,60)}
+function rxLoad(){if(RX.list||RX.busy)return;if(!SCRIPT){RX.err='Open this page from the QR on the TV to see recipes.';rxRender();return}
+  RX.busy=1;fetch(SCRIPT+'&a=g_recipes').then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);RX.list=j.recipes||[];RX.cats=j.cats||[]})
+    .catch(e=>{RX.err=/unknown action|bad key/.test(e.message)?'Update the Google script to see recipes.':'Can’t reach your recipes right now.'}).finally(()=>{RX.busy=0;rxRender()})}
+function rxRender(){const l=$('#rxl'),c=$('#rxc');if(!RX.list){l.innerHTML=`<span class="mut">${esc(RX.err||'Loading your recipes…')}</span>`;c.innerHTML='';return}
+  const fav=RX.list.filter(r=>r.fav).length;
+  c.innerHTML=[['','All']].concat(fav?[['★','★ Favourites']]:[]).concat(RX.cats.map(x=>[x.name,x.name])).map(([v,n])=>`<button type="button" data-rc="${esc(v)}" class="${RX.cat===v?'on':''}">${esc(n)}</button>`).join('');
+  const w=$('#rxq').value.toLowerCase().split(/\s+/).filter(Boolean),hits=RX.list.filter(r=>(!RX.cat||(RX.cat==='★'?r.fav:(r.cats||[]).includes(RX.cat)))&&w.every(x=>r.name.toLowerCase().includes(x)));
+  l.innerHTML=hits.slice(0,150).map(r=>`<button type="button" data-rid="${esc(r.id)}">${r.fav?'★ ':''}${esc(cleanName(r.name))}<small>${messy(r.name)?'⚠ messy name in Paprika · ':''}${esc((r.cats||[]).slice(0,2).join(', '))}</small></button>`).join('')||'<span class="mut">No recipes match.</span>'}
+function rxPick(r){RX.rid=r.id;$('#aT').value=cleanName(r.name);$('#rxn').textContent='📖 '+cleanName(r.name);$('#rxsel').hidden=false;$('#aT').scrollIntoView({block:'center',behavior:'smooth'})}
+$('#rxq').addEventListener('input',rxRender);
+$('#aT').addEventListener('input',()=>{if(RX.rid){RX.rid='';$('#rxsel').hidden=true}});
+const A={kind:'task',who:'',days:[0,1,2,3,4,5,6],pts:1,meal:'d'},DN=['Su','Mo','Tu','We','Th','Fr','Sa'];
+const pad=n=>String(n).padStart(2,'0'),dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dk(d)};
+$('#aDay').value=inDays(0);
+function aRender(){const k=A.kind;
+  document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  $('#aTl').textContent={task:'What needs doing?',chore:'What’s the chore?',meal:'What’s for the meal?',note:'Note'}[k];
+  $('#fWho').hidden=k==='meal';if(k==='meal')rxLoad();$('#fDue').hidden=k!=='task';$('#fDays').hidden=k!=='chore';$('#fMeal').hidden=k!=='meal';
+  $('#fWho label').textContent=k==='note'?'From':'Who';
+  const ppl=(state&&state.people||[]).map(p=>k==='chore'&&!p.id?{...p,emoji:'🙌',name:'Anyone'}:p);
+  $('#aWho').innerHTML=ppl.length?ppl.map(p=>`<button data-w="${esc(p.id)}" style="--c:${esc(p.color)}" class="${p.id===A.who?'on':''}">${esc(p.emoji)} ${esc(p.name)}</button>`).join(''):'<span class="mut">Waiting for the TV…</span>';
+  $('#aDays').innerHTML=DN.map((n,i)=>`<button data-d="${i}" class="${A.days.includes(i)?'on':''}">${n}</button>`).join('');
+  document.querySelectorAll('#aPts button').forEach(b=>b.classList.toggle('on',+b.dataset.p===A.pts));
+  document.querySelectorAll('#aMeal button').forEach(b=>b.classList.toggle('on',b.dataset.m===A.meal));
+  document.querySelectorAll('#dueQ button').forEach(b=>b.classList.toggle('on',(b.dataset.q===''?'':inDays(+b.dataset.q))===$('#aDue').value))}
+$('#addCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();
+  if(b.dataset.rc!=null){RX.cat=b.dataset.rc;rxRender();return}
+  if(b.dataset.rid){const r=RX.list.find(x=>x.id===b.dataset.rid);if(r)rxPick(r);return}
+  if(b.id==='rxr'){const pool=(RX.list||[]).filter(r=>!RX.cat||(RX.cat==='★'?r.fav:(r.cats||[]).includes(RX.cat)));if(pool.length)rxPick(pool[Math.floor(Math.random()*pool.length)]);return}
+  if(b.id==='rxx'){RX.rid='';$('#rxsel').hidden=true;return}
+  if(b.dataset.k){A.kind=b.dataset.k;if(A.kind==='chore'&&!A.who){}}
+  else if(b.dataset.w!=null)A.who=b.dataset.w;
+  else if(b.dataset.d!=null){const d=+b.dataset.d;A.days=A.days.includes(d)?A.days.filter(x=>x!==d):[...A.days,d].sort()}
+  else if(b.dataset.ds)A.days=[...b.dataset.ds].map(Number);
+  else if(b.dataset.p)A.pts=+b.dataset.p;
+  else if(b.dataset.m)A.meal=b.dataset.m;
+  else if(b.dataset.q!=null)$('#aDue').value=b.dataset.q===''?'':inDays(+b.dataset.q);
+  else if(b.id==='aGo')return aSend();
+  aRender()});
+$('#aDue').addEventListener('change',aRender);
+let aWait=0;
+function aMsg(t,cls){const m=$('#aMsg');m.textContent=t;m.className='msg '+(cls||'')}
+function aSend(){const title=$('#aT').value.trim();if(!title){aMsg('Type something first','err');$('#aT').focus();return}
+  if(A.kind==='chore'&&!A.days.length){aMsg('Pick at least one day','err');return}
+  const a={kind:A.kind,title,member:A.who,due:$('#aDue').value,days:A.days,pts:A.pts,meal:A.meal,day:$('#aDay').value,rid:A.kind==='meal'?RX.rid:''};
+  fetch(R,{method:'POST',body:'c:add:'+JSON.stringify(a)}).then(()=>{aMsg('Sending…');$('#aGo').disabled=true;
+    clearTimeout(aWait);aWait=setTimeout(()=>{$('#aGo').disabled=false;aMsg('The TV didn’t answer. Is the planner open?','err')},10e3)}).catch(()=>aMsg('Could not reach the TV relay','err'));
+  if(navigator.vibrate)navigator.vibrate(12)}
+function aDone(r){clearTimeout(aWait);$('#aGo').disabled=false;const ok=!/^(Type|Pick|Could)/.test(r.msg||'');aMsg((ok?'Added: ':'')+(r.msg||''),ok?'ok':'err');if(ok){$('#aT').value='';RX.rid='';$('#rxsel').hidden=true}}
+aRender();
 function show(s){state=s;seen=Date.now();status(true,'Connected to the TV');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.c==='v:'+s.view));
   $('#wkTxt').textContent=s.weekTxt||'';
+  if(!document.activeElement||!document.activeElement.closest('#addCard'))aRender();
   $('#people').innerHTML=(s.people||[]).map(p=>`<button data-c="p:${esc(p.id)}" style="--c:${esc(p.color)}" class="${p.hidden?'off':'on'}">${esc(p.emoji)} ${esc(p.name)}</button>`).join('')}
 function listen(){
   const es=new EventSource(R+'/sse');
   es.onopen=()=>send('hello');
-  es.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(m.startsWith('s:'))show(JSON.parse(m.slice(2)))}catch(x){}};
+  es.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(m.startsWith('s:'))show(JSON.parse(m.slice(2)));else if(m.startsWith('a:'))aDone(JSON.parse(m.slice(2)))}catch(x){}};
   es.onerror=()=>status(false,'Reconnecting…');
 }
 listen();

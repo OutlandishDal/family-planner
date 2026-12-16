@@ -25,7 +25,7 @@ const HIDE_PRIVATE_VISIBILITY = true;
 function doGet(e) {
   if (!ok_(e)) return json_({ error: 'bad key' });
   const a = e.parameter.a || 'load';
-  if (a === 'events') return json_(events_(Math.min(+e.parameter.days || 14, 60)));
+  if (a === 'events') return json_(events_(Math.min(+e.parameter.days || 14, 60), e.parameter.from));
   if (a === 'load') return json_(load_());
   if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
@@ -56,9 +56,11 @@ function load_() {
   try { return JSON.parse(file_().getBlob().getDataAsString() || '{}'); } catch (err) { return {}; }
 }
 
-function events_(days) {
-  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 7);
-  const end = new Date(start.getTime() + (days + 8) * 864e5);
+/* from (optional, yyyy-mm-dd): a stretch further away, e.g. when the TV is showing February */
+function events_(days, from) {
+  let start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - 7);
+  let end = new Date(start.getTime() + (days + 8) * 864e5);
+  if (/^\d{4}-\d\d-\d\d$/.test(from || '')) { const p = from.split('-'); start = new Date(+p[0], +p[1] - 1, +p[2]); end = new Date(start.getTime() + days * 864e5); }
   const cals = CalendarApp.getAllCalendars().filter(c => !c.isHidden() && (!ONLY_TICKED || c.isSelected()) && SKIP_CALENDARS.indexOf(c.getName()) < 0);
   const out = [];
   cals.forEach(c => c.getEvents(start, end).forEach(ev => { if (hidden_(ev)) return; out.push({
