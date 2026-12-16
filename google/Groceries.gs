@@ -34,6 +34,7 @@ function groceryGet_(a, p) {
     if (a === 'g_list') return grocList_();
     if (a === 'g_status') return grocStatus_();
     if (a === 'g_recipes') return recipeList_();
+    if (a === 'g_stock') return { items: stock_() };
     if (a === 'g_recipe') return recipeOne_(p.id);
     return { error: 'unknown action' };
   } catch (err) { return { error: String(err.message || err) }; }
@@ -45,6 +46,8 @@ function groceryPost_(b) {
     if (b.a === 'g_done') return grocDone_(b.id);
     if (b.a === 'g_photo') return fridgePhoto_(b.images || []);
     if (b.a === 'g_suggest') return suggest_(b.have || [], b.wish || '', b.skip || []);
+    if (b.a === 'g_stock_set') { setProp_('STOCK_LIST', JSON.stringify((b.items || []).map(String).filter(String).slice(0, 80))); return { ok: true, items: stock_() }; }
+    if (b.a === 'g_restock') return restock_(b.images || [], b.stock || stock_(), b.meals || []);
     if (b.a === 'g_sync') { const left = syncRecipes(); return Object.assign({ ok: true, left: left }, recipeList_()); }
     return { error: 'unknown action' };
   } catch (err) { return { error: String(err.message || err) }; }
@@ -58,6 +61,10 @@ function grocStatus_() {
     claude: !!prop_('ANTHROPIC_API_KEY'), staples: staples_()
   };
 }
+
+/* Things the family always wants in the house (edited on the phone page). */
+const DEFAULT_STOCK = ['eggs', 'milk', 'butter', 'bread', 'cheddar cheese', 'yogurt', 'orange juice', 'apples', 'bananas', 'carrots', 'lettuce', 'coffee'];
+function stock_() { try { const j = JSON.parse(prop_('STOCK_LIST')); if (Array.isArray(j)) return j; } catch (e) {} return DEFAULT_STOCK.slice(); }
 
 function staples_() { return prop_('STAPLES', DEFAULT_STAPLES).split(',').map(s => s.trim()).filter(String); }
 
@@ -392,3 +399,42 @@ function suggest_(have, wish, skip) {
 
 /** Run once from the editor to grant the extra permissions (external requests, triggers). */
 function authorizeGroceries() { UrlFetchApp.getRequest('https://graph.microsoft.com/v1.0/'); ScriptApp.getProjectTriggers(); recipeFile_(); }
+
+/**
+ * Restock: what's out or low from the always-stocked list, and what the planned meals need.
+ * images: fridge/pantry photos (optional). meals: [{id, label}] recipe ids from the Meals tab.
+ */
+function restock_(images, stock, meals) {
+  const store = recipesLoad_();
+  const ms = meals.filter(m => m && store.recipes[m.id]).slice(0, 21);
+  const ing = m => store.recipes[m.id].ing.split('\n').map(l => l.trim()).filter(l => l && !(/:$/.test(l) && l.length < 40));
+  images = images.filter(i => i && i.data).slice(0, 4);
+  if (!prop_('ANTHROPIC_API_KEY')) {
+    if (images.length) return { error: 'Add ANTHROPIC_API_KEY in the Google script (Script properties) so photos can be read.' };
+    // No Claude: the family ticks things off by hand.
+    return { noai: true, seen: [], stock: stock.map(x => ({ item: x, status: 'unsure', note: '' })),
+      meals: ms.map(m => ({ id: m.id, need: ing(m).map(l => ({ item: l, have: false })) })) };
+  }
+  const content = images.map(i => ({ type: 'image', source: { type: 'base64', media_type: i.type || 'image/jpeg', data: i.data } }));
+  content.push({ type: 'text', text:
+    (images.length ? 'These are photos of our fridge (and maybe pantry or freezer).\n\n' : 'We have no photo this time.\n\n') +
+    '1) Things we always keep in stock:\n' + stock.map(x => '- ' + x).join('\n') +
+    '\nFor each one give a status: "have" (clearly there and not nearly used up), "low" (there but nearly gone, e.g. a carton with 1 or 2 eggs, an almost empty milk jug), ' +
+    '"missing" (not there although you can see where it would be), or "unsure" (you cannot tell, e.g. it would be in a cupboard not in the photos' + (images.length ? '' : '; with no photo everything is unsure') + '). Add a few words of note when helpful.\n\n' +
+    '2) Meals we plan to cook:\n' + ms.map(m => 'RECIPE ' + m.id + ' | ' + store.recipes[m.id].name + '\n' + ing(m).join('\n')).join('\n\n') +
+    '\n\nFor each recipe, turn every ingredient into a short shopping item with the amount (e.g. "2 onions", "1 can diced tomatoes", "500 g ground beef"). ' +
+    'Set have=true if it is clearly in the photos or is one of these staples we always have: ' + staples_().join(', ') + '. Otherwise have=false. Skip water.\n\n' +
+    '3) List the food you can see in the photos as short grocery names.' });
+  const out = claude_(content, {
+    type: 'object', additionalProperties: false, required: ['seen', 'stock', 'meals'],
+    properties: {
+      seen: { type: 'array', items: { type: 'string' } },
+      stock: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['item', 'status', 'note'],
+        properties: { item: { type: 'string' }, status: { type: 'string', enum: ['have', 'low', 'missing', 'unsure'] }, note: { type: 'string' } } } },
+      meals: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'need'],
+        properties: { id: { type: 'string' }, need: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['item', 'have'],
+          properties: { item: { type: 'string' }, have: { type: 'boolean' } } } } } } }
+    }
+  }, 16000);
+  return out;
+}

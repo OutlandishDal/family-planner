@@ -44,6 +44,13 @@ p.mut{margin:6px 0 0;font-size:14px;color:var(--mut)}
 .msg.ok{background:rgba(54,224,106,.1);border-color:rgba(54,224,106,.4)}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
+.opt{margin-top:12px}.opt summary{cursor:pointer;color:var(--acc);font-weight:600;padding:6px 0}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.days button{min-height:40px;border-radius:999px;font-size:14px;flex:1}.days button.on{background:rgba(255,209,102,.2);border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips span{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.chips span button{min-height:26px;height:26px;width:26px;padding:0;border-radius:50%;font-size:13px;color:var(--mut)}
+h3.sub{margin:14px 0 4px;font-size:14px;color:var(--acc)}h3.sub:first-child{margin-top:0}
+li.chk .tag{font-size:12px;border-radius:999px;padding:1px 8px;margin-left:6px;background:var(--panel2);color:var(--mut)}
+li.chk .tag.low{background:rgba(255,176,32,.2);color:#ffcf70}li.chk .tag.missing{background:rgba(255,90,90,.2);color:#ff9a9a}li.chk .tag.have{background:rgba(54,224,106,.12);color:#7fe9a2}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -58,15 +65,26 @@ p.mut{margin:6px 0 0;font-size:14px;color:var(--mut)}
     <ul id="list"><li class="chk"><span class="spin"></span> Loading…</li></ul>
   </section>
 
-  <section class="card"><h2>📸 What's for dinner?</h2>
-    <p class="mut" style="margin-top:0">Take a photo of the fridge (and the pantry if you like). The planner works out what you have, suggests recipes from Paprika, and adds what's missing to the list.</p>
+  <section class="card"><h2>📸 Fridge check</h2>
+    <p class="mut" style="margin-top:0">Take a photo of the fridge (and the pantry if you like). Then make a shopping list from your always-stocked items and the meals you've planned, or get dinner ideas from Paprika.</p>
     <div class="thumbs" id="thumbs"></div>
     <div class="row">
       <label class="btn"><input type="file" id="cam" accept="image/*" capture="environment" hidden>📷 Take photo</label>
       <label class="btn"><input type="file" id="pick" accept="image/*" multiple hidden>🖼 Choose photos</label>
     </div>
-    <div class="row" style="margin-top:8px"><button class="pri" id="readB" disabled>Read the photos</button></div>
-    <p class="mut"><a href="#" id="skipPhoto" style="color:var(--mut)">No photo? Type what you have instead</a></p>
+    <div class="opt"><span class="mut">Shop for planned meals in the next</span>
+      <div class="days" id="days"><button data-d="0">None</button><button data-d="3">3</button><button data-d="5">5</button><button data-d="7">7</button><button data-d="14">14</button></div>
+      <p class="mut" id="mealsN" style="margin:4px 0 0"></p></div>
+    <details class="opt" id="stockD"><summary>Always in stock <small class="mut" id="stockN"></small></summary>
+      <div class="chips" id="stock"></div>
+      <form class="row" id="stockF" style="margin-top:8px"><input type="text" id="stockI" placeholder="Add something you always want in the house" autocomplete="off"><button style="flex:none">Add</button></form></details>
+    <div class="row" style="margin-top:10px"><button class="pri" id="restB">🛒 Make my shopping list</button><button id="readB" disabled>💡 Dinner ideas</button></div>
+    <p class="mut"><a href="#" id="skipPhoto" style="color:var(--mut)">No photo? Type what you have for dinner ideas</a></p>
+  </section>
+
+  <section class="card" id="restC" hidden><h2>Shopping list <small>untick what you don't need</small></h2>
+    <div id="rest"></div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="restAddB">Add to grocery list</button></div>
   </section>
 
   <section class="card" id="haveC" hidden><h2>What we have <small>untick anything wrong</small></h2>
@@ -190,6 +208,55 @@ $('#addAllB').addEventListener('click',async()=>{const b=$('#addAllB');busy(b,tr
   try{const j=await post({a:'g_add',items:buy.filter(x=>x.on).map(x=>({title:x.t,note:'For: '+x.for.join(', ')}))});
     msg(`✅ Added ${j.added.length} item${j.added.length===1?'':'s'} to the list${j.skipped.length?` (${j.skipped.length} were already there)`:''}. Recipes picked: ${esc(recs.filter(r=>r.on).map(r=>r.name).join(', '))}.`,true);
     await loadList();busy(b,false);drawBuy();$('#listC').scrollIntoView({behavior:'smooth'})}
+  catch(err){busy(b,false);msg(fixErr(err))}});
+/* ---------- restock: always-stocked items + planned meals ---------- */
+let stock=[],days=+(localStorage.getItem('fp-groc-days')||7),plan=null,rest=[];
+const DNS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MK={b:'breakfast',l:'lunch',d:'dinner'};
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function drawStock(){$('#stockN').textContent=stock.length+' items';
+  $('#stock').innerHTML=stock.map((x,i)=>`<span>${esc(x)}<button type="button" data-sx="${i}" aria-label="Remove">✕</button></span>`).join('')||'<span class="mut">Nothing yet</span>'}
+async function saveStock(){try{const j=await post({a:'g_stock_set',items:stock});stock=j.items}catch(e){msg(fixErr(e))}drawStock()}
+get('g_stock').then(j=>{stock=j.items;drawStock()}).catch(()=>{$('#stockD').hidden=true});
+$('#stock').addEventListener('click',e=>{const b=e.target.closest('[data-sx]');if(!b)return;stock.splice(+b.dataset.sx,1);saveStock()});
+$('#stockF').addEventListener('submit',e=>{e.preventDefault();const v=$('#stockI').value.trim();if(!v)return;$('#stockI').value='';
+  if(!stock.some(x=>x.toLowerCase()===v.toLowerCase()))stock.push(v);saveStock()});
+/* planned meals from the shared planner file, with the recipe picked on the Meals tab */
+function plannedMeals(){if(!plan)return [];const out=[],t=new Date();t.setHours(12,0,0,0);
+  for(let i=0;i<days;i++){const d=new Date(t.getTime()+i*864e5),m=(plan.meals||{})[dk(d)]||{};
+    ['b','l','d'].forEach(k=>{if(m[k])out.push({id:m[k+'r']||'',name:m[k],label:(i===0?'Today':i===1?'Tomorrow':DNS[d.getDay()])+' '+MK[k]})})}
+  return out}
+function drawDays(){document.querySelectorAll('#days button').forEach(b=>b.classList.toggle('on',+b.dataset.d===days));
+  if(!days){$('#mealsN').textContent='Only the always-stocked items.';return}
+  if(!plan){$('#mealsN').textContent='Reading the meal plan…';return}
+  const ms=plannedMeals(),r=ms.filter(m=>m.id).length,typed=ms.length-r;
+  $('#mealsN').textContent=ms.length?`${r} recipe meal${r===1?'':'s'} planned`+(typed?` (+${typed} typed in, no recipe to read)`:''):'No meals planned for those days yet. Plan them on the TV’s Meals tab.'}
+$('#days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;try{localStorage.setItem('fp-groc-days',days)}catch(x){}drawDays()});
+get('load').then(j=>{plan=j||{};drawDays()}).catch(()=>{plan={};drawDays()});drawDays();
+
+$('#restB').addEventListener('click',async()=>{const b=$('#restB');busy(b,true,photos.length?'Checking the fridge…':'Working it out…');msg('');
+  const ms=days?plannedMeals().filter(m=>m.id):[];
+  try{const j=await post({a:'g_restock',images:photos.map(p=>({type:'image/jpeg',data:p.split(',')[1]})),stock,meals:ms.map(m=>({id:m.id,label:m.label}))});
+    rest=[];
+    (j.stock||[]).forEach(s=>rest.push({t:s.item,sec:'stock',st:s.status,note:s.note,on:s.status==='low'||s.status==='missing',why:s.status==='low'?'Running low':'Out'}));
+    ms.map(pm=>(j.meals||[]).find(m=>m.id===pm.id)).filter((m,i,a)=>m&&a.indexOf(m)===i).forEach(m=>{const pm=ms.find(x=>x.id===m.id);(m.need||[]).forEach(n=>rest.push({t:n.item,sec:m.id,head:pm?pm.label+' · '+pm.name:'Recipe',on:!n.have,have:n.have,why:pm?pm.name+' ('+pm.label+')':''}))});
+    if(j.seen&&j.seen.length){const seen=new Set(have.map(h=>h.t.toLowerCase()));j.seen.forEach(t=>{if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());have.push({t,on:true})}})}
+    if(j.noai)msg('Tick what you need. (Photos and automatic checking need the Claude key in the Google script.)');
+    drawRest();$('#restC').hidden=false;$('#restC').scrollIntoView({behavior:'smooth'})}
+  catch(err){msg(fixErr(err))}finally{busy(b,false)}});
+function drawRest(){const onList=new Set(items.map(x=>key(x.title)));let html='',last='';
+  rest.forEach((r,i)=>{const head=r.sec==='stock'?'🧊 Always in stock':r.head;
+    if(head!==last){if(last)html+='</ul>';html+=`<h3 class="sub">${esc(head)}</h3><ul>`;last=head}
+    const dup=onList.has(key(r.t));if(dup)r.on=false;
+    const tag=r.sec==='stock'?`<span class="tag ${r.st}">${{have:'✓ have',low:'low',missing:'out',unsure:'not sure'}[r.st]||''}</span>`:r.have?'<span class="tag have">✓ have</span>':'';
+    html+=`<li class="chk"><label><input type="checkbox" data-ri="${i}" ${r.on?'checked':''} ${dup?'disabled':''}><span class="${r.on?'':'off'}">${esc(r.t)}${tag}${dup?'<small>Already on the list</small>':r.note?`<small>${esc(r.note)}</small>`:''}</span></label></li>`});
+  $('#rest').innerHTML=(html?html+'</ul>':'<p class="mut">Nothing needed. 🎉</p>');restCount()}
+function restPicked(){const m=new Map();rest.filter(r=>r.on).forEach(r=>{const k=key(r.t),x=m.get(k);if(x){if(r.why&&!x.why.includes(r.why))x.why.push(r.why)}else m.set(k,{t:r.t,why:r.why?[r.why]:[]})});return [...m.values()]}
+function restCount(){const n=restPicked().length;$('#restAddB').textContent=n?`Add ${n} item${n>1?'s':''} to ${$('#listName').textContent}`:'Nothing ticked';$('#restAddB').disabled=!n}
+$('#rest').addEventListener('change',e=>{const i=e.target.dataset.ri;if(i==null)return;rest[i].on=e.target.checked;e.target.nextElementSibling.classList.toggle('off',!rest[i].on);restCount()});
+$('#restAddB').addEventListener('click',async()=>{const b=$('#restAddB');const pick=restPicked();busy(b,true,'Adding…');
+  try{const j=await post({a:'g_add',items:pick.map(x=>({title:x.t,note:[x.why.filter(w=>/^(Out|Running low)$/.test(w))[0],(r=>r.length?'For: '+r.join(', '):'')(x.why.filter(w=>!/^(Out|Running low)$/.test(w)))].filter(Boolean).join(' · ')}))});
+    msg(`✅ Added ${j.added.length} item${j.added.length===1?'':'s'}${j.skipped.length?` (${j.skipped.length} were already there)`:''}.`,true);
+    await loadList();busy(b,false);drawRest();$('#listC').scrollIntoView({behavior:'smooth'})}
   catch(err){busy(b,false);msg(fixErr(err))}});
 })();
 </script>
