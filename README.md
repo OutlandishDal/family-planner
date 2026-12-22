@@ -67,6 +67,8 @@ A small Google Apps Script, running in your own Google account, reads your calen
    `https://script.google.com/macros/s/AKfy…/exec?k=YOUR_KEY`
 7. In ⚙ > **Edit from your phone**, scan the QR code with each phone. The phone gets the same connection.
 
+**Sign in with a short code:** for a screen that can't scan the QR code or is on a network that blocks ntfy.sh (work, for example). Put your Web app URL, *without* `?k=…`, in `js/site.js` as `FAMILY_SCRIPT`. Then on a signed-in phone choose ⚙ > **Invite family** > **Get a code**, and type the code on the other screen. A code works once, for 10 minutes, and 20 wrong codes block all codes for 10 minutes. The address alone doesn't open anything, because the script answers only to the key or a current code. The other screen still has to be able to reach script.google.com.
+
 **Privacy filter (script only):** only calendars ticked in Google Calendar's left-hand list are shown (`ONLY_TICKED`; untick one there and it leaves the TV within 10 minutes). At the top of `Code.gs`, `SKIP_CALENDARS` leaves whole calendars out (the *Wife* calendar is listed), `PRIVATE_WORDS` hides any event whose title, description or location contains one of those words (surprise, secret, gift, private and similar), and events set to *Private* in Google Calendar are always hidden. Add `#private` or 🔒 to any event to hide it. This happens inside Google, so hidden events never reach the TV or phones. After editing, deploy a new version.
 
 For both options: events are put in a person's column by calendar (⚙ > Whose calendar is whose), or by their name appearing in the event title, otherwise under Family. Calendar events refresh every 10 minutes and lists every minute.

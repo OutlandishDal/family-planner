@@ -15,6 +15,7 @@ main{max-width:460px;margin:0 auto;padding:24px 16px;display:flex;flex-direction
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 h1{font-size:22px;margin:0}p{margin:0;color:var(--mut)}
 button{font:inherit;min-height:52px;border-radius:12px;border:0;background:var(--acc);color:#1a1300;font-weight:750;font-size:18px}
+.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}#big{font-size:38px;font-weight:800;letter-spacing:.1em;color:var(--txt);text-align:center;white-space:nowrap}
 input{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
 .ok{color:#7ef0a0}.err{color:#ff9b9b}[hidden]{display:none!important}
 </style>
@@ -23,19 +24,27 @@ input{font:inherit;background:var(--panel2);color:var(--txt);border:1px solid va
 <main>
   <h1>🏠 Sign a screen in</h1>
   <div class="card" id="has" hidden><p>This phone is signed in to your family planner. Tap below to sign the TV (or other screen) in with the same family.</p><button id="go">Sign this screen in</button></div>
+  <div class="card" id="alt" hidden><p>Not working? Get a code and type it on the other screen’s sign-in page.</p><button id="code" class="sec">🔢 Get a code</button><p id="big" hidden></p><p id="cm"></p></div>
   <div class="card" id="none" hidden><p>This phone isn’t signed in to the planner yet. Paste your family link (the Google script address ending in <b>?k=…</b>):</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"><button id="go2">Sign the screen in</button></div>
   <p id="msg"></p>
 </main>
+<script src="js/site.js"></script>
 <script>
 (function(){
 const $=s=>document.querySelector(s),topic=decodeURIComponent(location.hash.slice(1)).trim(),ok=u=>/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u||'');
 if(!/^fp-[a-z0-9]{20}$/.test(topic)){$('#msg').textContent='Open this page by scanning the code on the TV’s sign-in screen.';return}
 let saved='';try{saved=(JSON.parse(localStorage.getItem('fp-config-v1')||'{}').backend)||''}catch(e){}
 (ok(saved)?$('#has'):$('#none')).hidden=false;
+const codes=ok(saved)&&!!FAMILY_SCRIPT&&saved.startsWith(FAMILY_SCRIPT+'?');$('#alt').hidden=!codes;
+$('#code').onclick=async()=>{const b=$('#code'),m=$('#cm');b.disabled=true;m.className='';m.textContent='Getting a code…';
+  try{const j=await (await fetch(saved+'&a=code_new')).json();if(!j.code)throw new Error(j.error||'');
+    $('#big').hidden=false;$('#big').textContent=j.code;m.textContent='Works once, for the next '+j.mins+' minutes.'}
+  catch(e){m.className='err';m.textContent=e.message==='unknown action'?'Your Google script needs its update before it can make codes.':'Couldn’t get a code. Check this phone’s internet and try again.'}
+  b.disabled=false};
 function send(u){if(!ok(u)){$('#msg').className='err';$('#msg').textContent='That doesn’t look like a family link. It should end in ?k=…';return}
-  fetch('https://ntfy.sh/'+topic,{method:'POST',body:'l:'+u}).then(()=>{$('#msg').className='ok';$('#msg').textContent='✅ Sent. The screen should open your planner in a moment.';
+  fetch('https://ntfy.sh/'+topic,{method:'POST',body:'l:'+u}).then(r=>{if(!r.ok)throw new Error('relay '+r.status);$('#msg').className='ok';$('#msg').textContent='✅ Sent. The screen should open your planner in a moment.';
     try{const c=JSON.parse(localStorage.getItem('fp-config-v1')||'{}');if(!c.backend){c.backend=u;localStorage.setItem('fp-config-v1',JSON.stringify(c))}}catch(e){}})
-  .catch(()=>{$('#msg').className='err';$('#msg').textContent='Couldn’t reach the screen. Check this phone’s internet and try again.'})}
+  .catch(()=>{$('#msg').className='err';$('#msg').textContent='Couldn’t reach the screen. '+(codes?'Use “Get a code” above and type it on the screen instead.':'Check this phone’s internet and try again.')})}
 $('#go').onclick=()=>send(saved);$('#go2').onclick=()=>send($('#u').value.trim());
 })();
 </script>
