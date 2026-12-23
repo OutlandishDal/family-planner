@@ -11,7 +11,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Today | Weather strip (chance of rain hour by hour for 24 hours, 8-day forecast), then a column per person (plus Family): today's events, today's chores with stars and a done ring, open to dos |
 | Week | Seven days of calendar events, coloured by person, with each day's forecast |
 | Meals | Breakfast, lunch and dinner for each day of the week. Dinner also shows on Week, and today's meals in the Family column |
-| Chores | Weekly chore chart with a tick per day and a star score per person. A chore can have several people: each does it for full stars, or they do it together and split them. Press a filled box to take someone off, or to pick another person and Add (full stars each), Split or Change; plus last week's totals: press a person to tick off that they were paid (press again to undo), or ‹ Earlier for a week you missed |
+| Chores | Weekly chore chart with a tick per day and a star score per person. A chore can have several people: each does it for full stars, or they do it together and split them. Press a filled box to take someone off, or to pick another person and Add (full stars each), Split or Change; plus last week's totals: press a person to tick off that they were paid (press again to undo; the row goes away once everyone is paid, and 💵 Past pay under the chart brings it back), or ‹ Earlier for a week you missed |
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
