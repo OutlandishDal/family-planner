@@ -21,6 +21,8 @@ const SKIP_CALENDARS = ['Wife'];
 const PRIVATE_WORDS = ['surprise', 'secret', 'private', 'confidential', 'gift', 'present for', 'sex', 'sexual',
   'intimate', 'romantic', 'date night', 'adult', 'therapy', 'counselling', 'counseling', 'lawyer', 'divorce',
   'pregnan', 'fertility', 'ovulat', 'period', 'std', 'nsfw', '#private', '#hide', '🔒'];
+// Personal notes: events whose title starts with "Reminder" are left out ("Send the reminder" still shows).
+const PRIVATE_TITLE = /^[^a-z0-9]*reminders?\b/i;
 // Events set to "Private" visibility in Google Calendar are always left out.
 const HIDE_PRIVATE_VISIBILITY = true;
 
@@ -82,6 +84,7 @@ function hidden_(ev) {
     const v = ev.getVisibility();
     if (v === CalendarApp.Visibility.PRIVATE || v === CalendarApp.Visibility.CONFIDENTIAL) return true;
   }
+  if (PRIVATE_TITLE.test(ev.getTitle())) return true;
   const text = [ev.getTitle(), ev.getDescription(), ev.getLocation()].join(' ').toLowerCase();
   return PRIVATE_WORDS.some(w => {
     w = w.toLowerCase();
