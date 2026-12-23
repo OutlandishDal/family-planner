@@ -272,6 +272,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
 .tevr{border-left:.3rem solid #ffb020;color:var(--txt)}
 .tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tsp .tsl{max-width:70rem}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}.tevr.maj{border-left-color:#ff6b6b}
+.scnm{min-width:0;overflow:hidden;text-overflow:ellipsis}.sca{margin-left:auto;flex:none;font-size:1rem;padding:.35rem .8rem;white-space:nowrap}.sca.on{border-color:var(--c)}
 .scp{display:flex;flex-direction:column;height:100%;min-height:0}.scp .cols{flex:1;min-height:0}.scn{color:var(--mut);font-size:1rem}.sci .lbl .scs{font-size:1rem;color:var(--txt);opacity:.85}.sci .lbl .scd,.sci .lbl .sct{font-size:1rem;color:var(--acct);font-weight:700}.mrow small{color:var(--mut)}
 .tcams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
 .tcams figure{margin:0;position:relative;border-radius:.7rem;overflow:hidden;background:#0b1119;aspect-ratio:4/3}
@@ -972,13 +973,19 @@ async function loadSchool(force){
   if(sc.left&&!sc.err&&(!had||sc.left<had))setTimeout(()=>loadSchool(true),1500);
   if(view==='school'&&$('#modal').hidden)render()}
 setInterval(()=>{if(!document.hidden&&view==='school')loadSchool()},60e3);
-const scDay=x=>x.due||x.date||'',scSoon=x=>scDay(x)>=dkey(new Date());
+/* the day that matters: the next one still to come (deadline or event), else the last one that has passed */
+const scDay=x=>{const t=dkey(new Date()),d=[x.due,x.date].filter(Boolean).sort();return d.find(k=>k>=t)||d[d.length-1]||''};
+/* soon: its day is today or later; new: no day, and it came in the last 7 days; past: its day is over, or no day and older. Past ones wait behind the column's All button. */
+const scGroup=x=>{const d=scDay(x);return d?(d>=dkey(new Date())?'soon':'past'):+sod(new Date())-+sod(new Date(x.at))<7*DAY?'new':'past'};
+let scAll={}; /* columns showing everything, by person id ('' = School news) */
 const scWhen=k=>{const [y,m,d]=k.split('-').map(Number),n=Math.round((+new Date(y,m-1,d)-+sod(new Date()))/DAY);return n===0?'today':n===1?'tomorrow':new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
 function scItem(x,k){const day=scDay(x);
-  return `<button class="item sci" data-f data-k="${k}" data-act="scOpen" data-id="${esc(x.id)}"><span class="lbl">${esc(x.title)}${day?`<small class="scd">${x.due?'⏰ Due':'📅'} ${esc(scWhen(day))}</small>`:''}<small class="scs">${esc(x.summary)}</small>${x.todo?`<small class="sct">☑ ${esc(x.todo)}</small>`:''}<small>${esc([x.from,tsAgo(x)].filter(Boolean).join(' · '))}</small></span></button>`}
+  return `<button class="item sci" data-f data-k="${k}" data-act="scOpen" data-id="${esc(x.id)}"><span class="lbl">${esc(x.title)}${day?`<small class="scd">${x.due===day?(scGroup(x)==='past'?'⏰ Was due':'⏰ Due'):'📅'} ${esc(scWhen(day))}</small>`:''}<small class="scs">${esc(x.summary)}</small>${x.todo?`<small class="sct">☑ ${esc(x.todo)}</small>`:''}<small>${esc([x.from,tsAgo(x)].filter(Boolean).join(' · '))}</small></span></button>`}
 function renderSchool(M){loadSchool();const kids=schoolKids(),ids=kids.map(m=>m.id);
-  const col=(p,l)=>{const soon=l.filter(scSoon).sort((a,b)=>scDay(a).localeCompare(scDay(b))),rest=l.filter(x=>!scSoon(x)),it=x=>scItem(x,'sc-'+(p.id||'all')+'-'+x.id);
-    return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}</h2><div class="body">${soon.length?`<div class="sec">Coming up</div>${soon.map(it).join('')}`:''}${rest.length?`<div class="sec">Earlier emails</div>${rest.map(it).join('')}`:''}${l.length?'':`<div class="empty">${sc.left?'⏳ Reading…':'No school emails'}</div>`}</div></section>`};
+  const col=(p,l)=>{const g={soon:[],new:[],past:[]},all=!!scAll[p.id],id=p.id||'all';l.forEach(x=>g[scGroup(x)].push(x));
+    g.soon.sort((a,b)=>scDay(a).localeCompare(scDay(b)));g.past.sort((a,b)=>(scDay(b)||dkey(new Date(b.at))).localeCompare(scDay(a)||dkey(new Date(a.at))));
+    const sec=(t,a)=>a.length?`<div class="sec">${t}</div>${a.map(x=>scItem(x,'sc-'+id+'-'+x.id)).join('')}`:'';
+    return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span><span class="scnm">${esc(p.name)}</span>${g.past.length?`<button class="btn sca${all?' on':''}" data-f data-k="sca-${id}" data-act="scAll" data-m="${p.id}" aria-pressed="${all}">${all?'✓ ':''}All ${l.length}</button>`:''}</h2><div class="body">${sec('Coming up',g.soon)}${sec('New this week',g.new)}${g.soon.length+g.new.length?'':`<div class="empty">${sc.left?'⏳ Reading…':g.past.length?'Nothing coming up':'No school emails'}</div>`}${all?sec('Past',g.past):''}</div></section>`};
   const note=!cfg.backend?'Connect your Google script in ⚙ to see school emails.':sc.err?'⚠ '+esc(sc.err):sc.left?`⏳ Reading ${sc.left} more email${sc.left===1?'':'s'}…`:sc.at&&!schoolSet().from?'Add your schools’ email addresses in ⚙ → 🎒 School emails.':'';
   M.innerHTML=`<div class="scp"><div class="wkbar"><b>🎒 School · last 30 days</b><button class="btn" data-f data-k="scre" data-act="scRefresh">🔄 Refresh</button>${note?`<span class="scn">${note}</span>`:sc.hidden?`<span class="scn">🔒 ${sc.hidden} private email${sc.hidden===1?'':'s'} left out</span>`:''}</div>
     ${cfg.backend&&!sc.at?LOADING:!cfg.backend?'':`<div class="cols">${kids.map(m=>col(m,sc.items.filter(x=>x.kids.includes(m.id)))).join('')}${col({id:'',name:'School news',emoji:'🏫',color:FAMILY.color},sc.items.filter(x=>!x.kids.some(k=>ids.includes(k))))}</div>`}</div>`}
@@ -1120,6 +1127,7 @@ const ACT={
   clearSample(){data.chores=[];data.tasks=[];data.notes=[];data.choreDone={};change();toast('Sample items removed')},
   mapTeam(b){const t=tsTeams()[+b.dataset.i],tm=data.teamMap||(data.teamMap={});form('📣 '+t,[{name:'m',type:'pick',label:'Show this team’s messages for',value:tm[t]!=null?tm[t]:'auto',options:[{v:'auto',l:'Automatic'},...[...data.members,FAMILY].map(m=>({v:m.id,l:m.emoji+' '+m.name}))]}],v=>{if(v.m==='auto')delete tm[t];else tm[t]=v.m;change()})},
   tsOpen(b){tsShow(ts.items.find(x=>x.id===b.dataset.id))},
+  scAll(b){const m=b.dataset.m;scAll[m]=!scAll[m];render()},
   scOpen(b){scShow(sc.items.find(x=>x.id===b.dataset.id))},
   scRefresh(){sc.at=0;loadSchool(true);toast('Checking school emails…')},
   schoolFrom(){form('🎒 School addresses',[{name:'q',label:'The part after the @ in each school’s emails, or a whole address (comma separated)',value:schoolSet().from,ph:'e.g. myschool.ca, office@otherschool.ca'}],v=>schoolSave(s=>{s.from=v.q}))},
@@ -1558,7 +1566,7 @@ function mergeReport(ok,bad,saved){
 Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))},mergeDups(){mergeDups()}});
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
-function go(v){setSec='';view=v;payOff=0;payOpen=false;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
+function go(v){setSec='';view=v;scAll={};payOff=0;payOpen=false;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{if(el.disabled)return false;const r=el.getBoundingClientRect();return r.width&&r.height})}

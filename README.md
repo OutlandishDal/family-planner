@@ -145,7 +145,7 @@ TeamSnap's team chat doesn't send emails, so chat messages can't show.
 
 ## School emails
 
-The 🎒 **School** tab has one column per kid with short English summaries of the emails their schools sent in the last 30 days (French emails too). Emails with an upcoming date or deadline are at the top. Emails that aren't about one kid go under **School news**.
+The 🎒 **School** tab has one column per kid with short English summaries of the emails their schools sent in the last 30 days (French emails too). Emails with an upcoming date or deadline are at the top, then the ones without a date from the last 7 days. Once an event or deadline has passed (or an email without a date is more than 7 days old), it moves behind the **All** button next to the kid's name. Emails that aren't about one kid go under **School news**.
 
 To turn it on:
 1. Update Code.gs in Apps Script (or run `tv\Push-Script.ps1`) and deploy a new version. If you haven't run **authorize** for TeamSnap yet, run it once.
