@@ -50,7 +50,11 @@ header>#nxt{grid-row:2;grid-column:4;justify-self:start;min-width:0;max-width:10
 .evd .et{font-size:2rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere;border-left:.45rem solid var(--c);padding-left:1rem}
 .evd .er{font-size:1.3rem;color:var(--mut);overflow-wrap:anywhere}
 /* weather strip (Today): next 24 hours of rain like the Snowglass snow chart, then the next days */
-#wxs{display:flex;gap:1rem;padding:0 2rem .6rem;align-items:stretch}
+#wxs{display:grid;grid-template-columns:minmax(0,1fr);padding:0 2rem .6rem}
+/* several towns: they sit on top of each other and take turns, so nothing around them moves when the town changes */
+#wx:not([hidden]){display:grid}.wxp{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}.wxp.on{opacity:1;visibility:visible}
+#wxs .wxp{display:flex;gap:1rem;align-items:stretch;min-width:0}
+.wxd{letter-spacing:.15em;opacity:.8;margin-left:.3rem}
 .hrs{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem .8rem .35rem;display:flex;flex-direction:column}
 .hrs .lg{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
 .hrs .lg i{font-style:normal;letter-spacing:0;text-transform:none}
@@ -302,7 +306,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
  #clock{font-size:2.4rem}
  .hr{margin-left:0}
  #hqr,#nxt{display:none}
- #wxs{flex-direction:column;padding:0 1rem .6rem}
+ #wxs{padding:0 1rem .6rem}#wxs .wxp{flex-direction:column}
  .hp{display:none}.dys{grid-template-columns:repeat(4,minmax(0,1fr))}
  nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}
  .tab{font-size:1.15rem;white-space:nowrap}
@@ -542,7 +546,7 @@ async function push(){
 async function pull(){
   const st=store();if(!st)return;
   if(dirty){await push();if(dirty)return}
-  try{const j=await st.load();if(j&&j.members&&!dirty&&(j.rev||0)>=(data.rev||0)){data=j;saveLocal();render()}
+  try{const j=await st.load();if(j&&j.members&&!dirty&&(j.rev||0)>=(data.rev||0)){const was=JSON.stringify(places());data=j;saveLocal();render();if(JSON.stringify(places())!==was)weather()}
       else if(j&&!j.members&&!data.sample){await push()}
       syncErr=evErr;lastSync=new Date();}
   catch(e){syncErr=errMsg(e,'Can’t reach Google')}
@@ -702,7 +706,7 @@ const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chor
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather town'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather towns'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
 const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 /* keep a drop-down menu on screen: slide it left from the right edge (phones), and scroll it if it is taller than the room below */
@@ -775,7 +779,7 @@ function render(){
     const bars=inWeek.filter(multiDay).map(e=>({e,a:Math.max(0,col(new Date(e.start))),b:Math.min(6,col(new Date(+new Date(e.end)-1)))})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
     const lanes=[];bars.forEach(x=>{let l=lanes.findIndex(end=>end<x.a);if(l<0){l=lanes.length;lanes.push(-1)}lanes[l]=x.b;x.l=l});
     const people=[...data.members,FAMILY],hid=cfg.hide||[];
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="wprev" data-act="wk" data-d="-1">‹ Prev</button><b>${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})}</b><button class="btn" data-f data-k="wnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="wnow" data-act="wk" data-d="0">This week</button>':''}${places().length>1&&Object.keys(WXD).length?`<span class="scn">🌦 ${esc(short(towns()[0]))}</span>`:''}
       <span class="who">${people.map(p=>`<button class="pchip${hid.includes(p.id)?'':' on'}" style="--c:${p.color}" data-f data-k="pc-${p.id}" data-act="hideWho" data-m="${p.id}"><span class="box">${hid.includes(p.id)?'':'✓'}</span>${p.emoji} ${esc(p.name)}</button>`).join('')}</span></div>
     <div class="wk2">
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
@@ -861,7 +865,7 @@ function renderSettings(M){
   ${cfg.backend?`<div class="card"><h3>School emails</h3><p>The 🎒 School tab shows short summaries of the emails your kids’ schools send to your Gmail.</p>
     <div class="mrow" style="--c:#8ab4ff"><span class="dot"></span><span class="grow">School addresses<br><small>${esc(schoolSet().from||'None yet. Add the part after the @ in your schools’ emails.')}</small></span><button class="btn" data-f data-k="scfrom" data-act="schoolFrom">Change</button></div>
     ${data.members.map(m=>{const w=schoolSet().kids[m.id];return `<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}${w?`<br><small>${esc(w)}</small>`:''}</span><button class="btn" data-f data-k="sck-${m.id}" data-act="schoolKid" data-id="${m.id}">${w!=null?'🎒 In school':'Not in school'}</button></div>`}).join('')}</div>`:''}
-  <div class="card"><h3>Weather, sunrise and sunset</h3><p>${(data.place===undefined?HOME:data.place)?'Showing '+esc((data.place||HOME).name)+'.':'Pick a town to show the weather, sunrise and sunset at the top.'}</p><button class="btn" data-f data-k="setplace" data-act="setPlace">${data.place?'Change':'Choose'} town</button></div>
+  ${wxCard()}
   <div class="card"><h3>Theme</h3><p>Pick a look for this screen. Each TV and phone keeps its own, so the TV can stay dark while a phone is light.</p>
     <div class="thms">${THEMES.map(([k,n,b,c])=>`<button class="thm${themeKey()===k?' on':''}" data-f data-k="thm-${k}" data-act="setTheme" data-t="${k}"><span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${n}</b><small>${b}</small></button>`).join('')}</div></div>
   <div class="card"><h3>Your phone</h3><p>Scan this (it is also at the top of every screen). Your phone opens the remote: arrows, OK and Back to move around the TV, plus buttons for each screen. Tap “Edit on my phone” there to add and change things right on the phone. ${cfg.backend||gOn()?'Changes show up on the TV within a minute.':'Connect Google first so the phone and TV share the same lists.'}</p><div id="qr"></div></div>
@@ -1062,7 +1066,7 @@ const ACT={
     render();const f=$('[data-k="invn"]');if(f)f.focus()},
   demo(){cfg.demo=true;saveLocal();data=sample();render();weather()},
   signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
-    cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();$('#wx').innerHTML='';$('#wxs').innerHTML='';render()},
+    cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();TW={};wxSeq++;showTowns();spot={};try{localStorage.removeItem(LSP)}catch(e){}render()},
   tripRefresh(){trip.at=0;trip.wx=null;trip.ev=null;render()},
   tripRev(){cfg.tripRev=!cfg.tripRev;saveLocal();render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
@@ -1091,11 +1095,16 @@ const ACT={
   editNote(b){noteForm(data.notes.find(n=>n.id===b.dataset.id))},
   addMember(){memberForm({name:'',color:COLORS[data.members.length%COLORS.length],emoji:EMOJI[data.members.length%EMOJI.length]})},
   editMember(b){memberForm(mem(b.dataset.id))},
-  setPlace(){form('Town for weather and sunrise',[{name:'q',label:'Town or city',value:data.place?data.place.name.split(',')[0]:'',ph:'e.g. Hood River'}],v=>{
-      if(!v.q){data.place=null;change();weather();return}
+  addPlace(){form('Add a town for the weather',[{name:'q',label:'Town or city',value:'',ph:'e.g. Hood River'}],v=>{
+      if(!v.q)return;
+      const add=p=>{if(places().some(x=>x.name===p.name)){toast(short(p)+' is already on the list');return}setPlaces([...places(),p]);toast('Added '+p.name)};
+      const t=TRIP_WX.find(x=>x.n.toLowerCase()===v.q.toLowerCase());if(t){add({name:t.n+', British Columbia, CA',lat:t.lat,lon:t.lon});return}
       fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(v.q)).then(r=>r.json()).then(j=>{const g=j.results&&j.results[0];
         if(!g){toast('Couldn’t find '+v.q);return}
-        data.place={name:[g.name,g.admin1,g.country_code].filter(Boolean).join(', '),lat:g.latitude,lon:g.longitude};change();weather();toast('Weather for '+data.place.name)}).catch(()=>toast('Couldn’t look that up'))})},
+        add({name:[g.name,g.admin1,g.country_code].filter(Boolean).join(', '),lat:g.latitude,lon:g.longitude})}).catch(()=>toast('Couldn’t look that up'))})},
+  rmPlace(b){setPlaces(places().filter(p=>p.name!==b.dataset.n))},
+  spotPick(b){setSpot({pick:b.dataset.n});showTowns();render();if(!b.dataset.n)locate()},
+  spotSensor(){locate(true)},
   hideWho(b){const h=cfg.hide||(cfg.hide=[]),m=b.dataset.m,i=h.indexOf(m);if(i<0)h.push(m);else h.splice(i,1);saveLocal();render()},
   wk(b){const d=+b.dataset.d;weekOff=d?weekOff+d:0;if(!d)dayOff=0;render()},
   setBackend(){form('Connect Google script',[{name:'url',label:'Web app address from Apps Script (ends in /exec?k=…)',value:cfg.backend,ph:'https://script.google.com/macros/s/…/exec?k=…'}],v=>{
@@ -1713,28 +1722,85 @@ requestAnimationFrame(autoScroll);
 const WX={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',56:'🌧️',57:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',66:'🌧️',67:'🌧️',71:'🌨️',73:'🌨️',75:'❄️',77:'🌨️',80:'🌦️',81:'🌧️',82:'🌧️',85:'🌨️',86:'❄️',95:'⛈️',96:'⛈️',99:'⛈️'};
 const hm24=x=>{const [h,m]=x.slice(11,16).split(':').map(Number);return (h%12||12)+':'+pad(m)+(h<12?'am':'pm')};
 const HOME={name:'Tsawwassen, British Columbia, CA',lat:49.0166,lon:-123.0827};
-let WXD={},WXH=[];
+/* the towns are shared by every screen. data.place is the single town from before there could be several */
+const places=()=>Array.isArray(data.places)?data.places:data.place===undefined?[HOME]:data.place?[data.place]:[];
+function setPlaces(l){data.places=l;data.place=l[0]||null;change();weather()}
+const short=p=>String(p.name||'').split(',')[0];
+/* Which town this screen is in. Kept on this screen only, as a town's name and never a position:
+   pick = chosen in ⚙, n = worked out, by = 'sensor' (the device's own location) or 'net' (rough place of the internet connection) */
+const LSP='fp-wx-spot';let spot=load(LSP)||{},cantSense=false;
+function setSpot(o){Object.assign(spot,o);try{localStorage.setItem(LSP,JSON.stringify(spot))}catch(e){}}
+const spotName=()=>{const has=n=>n&&places().some(p=>p.name===n);return has(spot.pick)?spot.pick:has(spot.n)?spot.n:''};
+/* the towns with this screen's own one first */
+const towns=()=>{const n=spotName();return [...places()].sort((a,b)=>(b.name===n)-(a.name===n))};
+function km(a,b){const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+/* nearest town, or nothing when the position is far from all of them */
+function nearest(pos){const l=places().map(p=>({p,d:km(p,pos)})).sort((a,b)=>a.d-b.d);return l[0]&&l[0].d<=150?l[0].p.name:''}
+const sense=()=>new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude}),rej,{timeout:15e3,maximumAge:30*60e3}));
+/* The device's own location is used where it has been allowed; a phone is asked once, other screens only from the button in ⚙.
+   Without it (TVs have no sensor) the internet connection gives a rough area. The position is compared here and then dropped. */
+async function locate(ask){
+  if(locked()||places().length<2||spot.pick&&!ask)return;
+  const was=spotName(),done=(n,by)=>{setSpot({n,by,at:Date.now()});if(spotName()!==was)showTowns();if(view==='settings'&&$('#modal').hidden)render()};
+  if(navigator.geolocation){
+    let ok=!!ask;
+    if(!ok){let st='prompt';try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){}
+      ok=st==='granted'||st==='prompt'&&TOUCH&&!load('fp-wx-asked')}
+    if(ok){try{localStorage.setItem('fp-wx-asked','1')}catch(e){}
+      try{const n=nearest(await sense());cantSense=false;if(ask){setSpot({pick:''});toast(n?'This screen is in '+n.split(',')[0]:'Not near any of the towns')}done(n,'sensor');return}catch(e){}}}
+  if(ask){cantSense=true;toast('This device didn’t share its location. Pick the town instead.');render();return}
+  /* a recent answer from the device itself beats the connection's; the connection is asked every 3 hours at most */
+  const age=Date.now()-(spot.at||0);if(places().some(p=>p.name===spot.n)&&age<(spot.by==='sensor'?3*DAY:3*36e5))return;
+  try{const j=await (await fetch('https://get.geojs.io/v1/ip/geo.json',{referrerPolicy:'no-referrer',credentials:'omit'})).json(),pos={lat:parseFloat(j.latitude),lon:parseFloat(j.longitude)};
+    if(isFinite(pos.lat)&&isFinite(pos.lon)&&!spot.pick){const n=nearest(pos);if(n)done(n,'net')}}catch(e){}}
+function wxCard(){const l=places(),n=spotName(),many=l.length>1;
+  return `<div class="card"><h3>Weather, sunrise and sunset</h3><p>${many?'The weather takes turns between these towns. Each screen starts with the town it is in and stays on it longer.':l.length?'Add a second town and the weather takes turns between them.':'Add a town to show the weather, sunrise and sunset at the top.'}</p>
+    ${l.map((p,i)=>`<div class="mrow" style="--c:#8ab4ff"><span class="dot"></span><span class="grow">${esc(p.name)}</span><button class="btn" data-f data-k="rmpl-${i}" data-act="rmPlace" data-n="${esc(p.name)}">Remove</button></div>`).join('')}
+    ${l.length<4?'<button class="btn" data-f data-k="addplace" data-act="addPlace">＋ Add a town</button>':''}
+    ${many?`<p style="margin-top:.8rem"><b>Where this screen is</b><br>${spot.pick&&n?'You picked '+esc(n.split(',')[0])+'.':n?'Looks like '+esc(n.split(',')[0])+(spot.by==='net'?', going by the internet connection. That can be wrong, so pick the town if it is.':', going by this device’s location.'):'Not known yet. Pick the town.'}</p>
+    <div class="chips"><button class="btn${spot.pick&&n?'':' pri'}" data-f data-k="spot-auto" data-act="spotPick" data-n="">Work it out</button>${l.map((p,i)=>`<button class="btn${spot.pick===p.name?' pri':''}" data-f data-k="spot-${i}" data-act="spotPick" data-n="${esc(p.name)}">📍 ${esc(short(p))}</button>`).join('')}${navigator.geolocation&&!cantSense?'<button class="btn" data-f data-k="spot-sense" data-act="spotSensor">Use this device’s location</button>':''}</div>
+    <p class="hint">This choice stays on this screen.</p>`:''}</div>`}
+let WXD={};   /* the first town's days, for the Week view */
+let TW={},wxSeq=0,wxT=0;   /* what each town shows, by name; the timer for the next one */
 const wxIcon=c=>WX[c]||'';
 const hh=x=>{const h=+x.slice(11,13);return (h%12||12)+(h<12?'a':'p')};
-function dayWx(d){const w=WXD[dkey(d)];if(!w)return '';return `<div class="dwx">${wxIcon(w.code)} ${w.hi}°/${w.lo}° <i>💧${w.pop!=null?w.pop+'%':''}${w.mm>=.2?' · '+w.mm+' mm':''}</i></div>`}
-async function weather(){if(locked())return;const p=data.place===undefined?HOME:data.place,el=$('#wx');if(!p||p.lat==null){el.hidden=true;$('#wxs').innerHTML='';$('#wxs').hidden=true;return}
-  try{const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=8`)).json();
-    const c=j.current||{},d=j.daily||{},h=j.hourly||{},r1=n=>Math.round(n*10)/10;
-    WXD={};(d.time||[]).forEach((k,i)=>WXD[k]={code:d.weather_code[i],hi:Math.round(d.temperature_2m_max[i]),lo:Math.round(d.temperature_2m_min[i]),mm:r1(d.precipitation_sum[i]||0),pop:d.precipitation_probability_max[i]});
-    const nowH=(c.time||'').slice(0,13),start=Math.max(0,(h.time||[]).findIndex(x=>x.slice(0,13)===nowH));
-    WXH=(h.time||[]).slice(start,start+24).map((x,i)=>({t:x,temp:Math.round(h.temperature_2m[start+i]),mm:r1(h.precipitation[start+i]||0),pop:h.precipitation_probability[start+i]||0,code:h.weather_code[start+i]}));
-    const t0=WXD[(d.time||[])[0]]||{};
-    el.innerHTML=`<span class="wloc">📍 ${esc(String(p.name||'').split(',')[0])}</span><br><b>${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°C</b> · High ${t0.hi}° / Low ${t0.lo}°<br><span>🌅 ${hm24(d.sunrise[0])}</span> · <span>🌇 ${hm24(d.sunset[0])}</span> · <span style="color:#9fdcff">💧 ${t0.pop!=null?t0.pop+'%':''}${t0.mm>=.2?' · '+t0.mm+' mm':''}</span><br><span>💨 ${Math.round(c.wind_speed_10m)} km/h${c.wind_gusts_10m>=40?', gusts '+Math.round(c.wind_gusts_10m):''}</span> · <span>Humidity ${c.relative_humidity_2m}%</span>`;el.hidden=false;
-    const tot=r1(WXH.reduce((a,x)=>a+x.mm,0)),Y=v=>(58-v*.52).toFixed(1);
-    let path='M0 60';WXH.forEach((x,i)=>{path+=` L${i*10} ${Y(x.pop)} L${i*10+10} ${Y(x.pop)}`});path+=` L${WXH.length*10} 60 Z`;
-    const line=path.replace(/^M0 60 L/,'M').replace(/ L[\d.]+ 60 Z$/,'');
-    $('#wxs').innerHTML=`<div class="hrs"><div class="lg"><span>${esc(String(p.name||'').split(',')[0])} · chance of rain · next 24 hours</span><i>${tot?'about '+tot+' mm expected':'Dry for the next 24 hours'}</i></div>
-      <div class="hp">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?x.pop+'%':''}</span>`).join('')}</div>
-      <svg class="hs" viewBox="0 0 ${WXH.length*10} 60" preserveAspectRatio="none"><path d="${path}" fill="rgba(143,216,255,.2)"/><path d="${line}" fill="none" stroke="#5cc8ff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><line x1="0" y1="59.5" x2="${WXH.length*10}" y2="59.5" stroke="#5cc8ff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
-      <div class="hl">${WXH.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?(i?hh(x.t):'Now')+'<br>'+wxIcon(x.code)+' '+x.temp+'°':''}</span>`).join('')}</div></div>
-      <div class="dys">${(d.time||[]).slice(0,8).map((k,i)=>{const w=WXD[k],dd=new Date(k+'T12:00');return `<div class="dy${i?'':' on'}"><b>${i?DN[dd.getDay()]:'Today'}</b><span class="ic">${wxIcon(w.code)}</span><span class="tp">${w.hi}° <span>${w.lo}°</span></span><span class="rn">💧${w.pop!=null?w.pop+'%':''}${w.mm>=1?' '+Math.round(w.mm)+'mm':''}</span></div>`}).join('')}</div>`;
-    $('#wxs').hidden=view!=='today';if(view==='week')render()}
-  catch(e){}}
+function dayWx(d){const w=WXD[dkey(d)];if(!w)return '';return `<div class="dwx">${wxIcon(w.code)} ${w.hi}°/${w.lo}° <i>💧${w.pop!=null?w.pop+'%':''}${wet(w)}</i></div>`}
+const wet=w=>w.cm>=.5?' · ❄ '+w.cm+' cm':w.mm>=.2?' · '+w.mm+' mm':'';
+async function weather(){if(locked())return;const seq=++wxSeq,l=places().filter(p=>p.lat!=null);
+  const got=await Promise.all(l.map(p=>townWx(p).catch(()=>TW[p.name])));   /* a town that can't be reached keeps what it had */
+  if(seq!==wxSeq)return;
+  TW={};l.forEach((p,i)=>{if(got[i])TW[p.name]=got[i]});showTowns();locate()}
+async function townWx(p){
+  const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,relative_humidity_2m,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,precipitation,snowfall,precipitation_probability,weather_code&daily=sunrise,sunset,temperature_2m_max,temperature_2m_min,weather_code,precipitation_sum,snowfall_sum,precipitation_probability_max&timezone=auto&forecast_days=8`)).json();
+  const c=j.current,d=j.daily,h=j.hourly,r1=n=>Math.round(n*10)/10,D={};
+  d.time.forEach((k,i)=>D[k]={code:d.weather_code[i],hi:Math.round(d.temperature_2m_max[i]),lo:Math.round(d.temperature_2m_min[i]),mm:r1(d.precipitation_sum[i]||0),cm:r1((d.snowfall_sum||[])[i]||0),pop:d.precipitation_probability_max[i]});
+  const nowH=c.time.slice(0,13),start=Math.max(0,h.time.findIndex(x=>x.slice(0,13)===nowH));
+  const H=h.time.slice(start,start+24).map((x,i)=>({t:x,temp:Math.round(h.temperature_2m[start+i]),mm:r1(h.precipitation[start+i]||0),cm:(h.snowfall||[])[start+i]||0,pop:h.precipitation_probability[start+i]||0,code:h.weather_code[start+i]}));
+  const t0=D[d.time[0]];
+  const head=`<b>${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°C</b> · High ${t0.hi}° / Low ${t0.lo}°<br><span>🌅 ${hm24(d.sunrise[0])}</span> · <span>🌇 ${hm24(d.sunset[0])}</span> · <span style="color:var(--rain)">💧 ${t0.pop!=null?t0.pop+'%':''}${wet(t0)}</span><br><span>💨 ${Math.round(c.wind_speed_10m)} km/h${c.wind_gusts_10m>=40?', gusts '+Math.round(c.wind_gusts_10m):''}</span> · <span>Humidity ${c.relative_humidity_2m}%</span>`;
+  const mm=r1(H.reduce((a,x)=>a+x.mm,0)),cm=r1(H.reduce((a,x)=>a+x.cm,0)),Y=v=>(58-v*.52).toFixed(1);
+  /* 0.7 cm of snow is about 1 mm of water, so this is the part of it that falls as rain */
+  const rain=r1(Math.max(0,mm-cm/.7)),kind=cm<.5?'rain':rain>=1?'rain or snow':'snow';
+  const sum=cm>=.5?`about ${cm} cm of snow${rain>=1?' and '+rain+' mm of rain':''}`:mm?`about ${mm} mm expected`:'Dry for the next 24 hours';
+  let path='M0 60';H.forEach((x,i)=>{path+=` L${i*10} ${Y(x.pop)} L${i*10+10} ${Y(x.pop)}`});path+=` L${H.length*10} 60 Z`;
+  const line=path.replace(/^M0 60 L/,'M').replace(/ L[\d.]+ 60 Z$/,'');
+  const strip=`<div class="hrs"><div class="lg"><span>${esc(short(p))} · chance of ${kind} · next 24 hours</span><i>${sum}</i></div>
+      <div class="hp">${H.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?x.pop+'%':''}</span>`).join('')}</div>
+      <svg class="hs" viewBox="0 0 ${H.length*10} 60" preserveAspectRatio="none"><path d="${path}" fill="rgba(143,216,255,.2)"/><path d="${line}" fill="none" stroke="#5cc8ff" stroke-width="1.6" vector-effect="non-scaling-stroke"/><line x1="0" y1="59.5" x2="${H.length*10}" y2="59.5" stroke="#5cc8ff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>
+      <div class="hl">${H.map((x,i)=>`<span class="${i?'':'now'}">${i%3===0?(i?hh(x.t):'Now')+'<br>'+wxIcon(x.code)+' '+x.temp+'°':''}</span>`).join('')}</div></div>
+      <div class="dys">${d.time.slice(0,8).map((k,i)=>{const w=D[k],dd=new Date(k+'T12:00');return `<div class="dy${i?'':' on'}"><b>${i?DN[dd.getDay()]:'Today'}</b><span class="ic">${wxIcon(w.code)}</span><span class="tp">${w.hi}° <span>${w.lo}°</span></span><span class="rn">${w.cm>=1?'❄':'💧'}${w.pop!=null?w.pop+'%':''}${w.cm>=1?' '+Math.round(w.cm)+'cm':w.mm>=1?' '+Math.round(w.mm)+'mm':''}</span></div>`}).join('')}</div>`;
+  return {D,head,strip}}
+/* put the towns on the page, this screen's own one first */
+function showTowns(){const l=towns().filter(p=>TW[p.name]),el=$('#wx'),st=$('#wxs'),n=spotName();
+  WXD=l.length?TW[l[0].name].D:{};
+  el.innerHTML=l.map((p,i)=>`<div class="wxp"><span class="wloc">${l.length<2||p.name===n?'📍 ':''}${esc(short(p))}${l.length>1?`<span class="wxd" aria-hidden="true">${l.map((x,j)=>j===i?'●':'○').join('')}</span>`:''}</span><br>${TW[p.name].head}</div>`).join('');
+  st.innerHTML=l.map(p=>`<div class="wxp">${TW[p.name].strip}</div>`).join('');
+  el.hidden=!l.length;st.hidden=view!=='today'||!l.length;
+  if(view==='week')render();turn(0)}
+/* take turns: 40 s on this screen's own town, 15 s on each of the others (25 s each when we don't know where it is) */
+function turn(i){clearTimeout(wxT);const a=$('#wx').children,b=$('#wxs').children;if(!a.length)return;i%=a.length;
+  [a,b].forEach(l=>[...l].forEach((x,j)=>x.classList.toggle('on',j===i)));
+  if(a.length>1)wxT=setTimeout(()=>turn(i+1),spotName()?(i?15e3:40e3):25e3)}
 setInterval(weather,30*60e3);
 
 /* ---------- clock & refresh ---------- */
