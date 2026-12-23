@@ -268,6 +268,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
 .tevr{border-left:.3rem solid #ffb020;color:var(--txt)}
 .tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tsp .tsl{max-width:70rem}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}.tevr.maj{border-left-color:#ff6b6b}
+.scp{display:flex;flex-direction:column;height:100%;min-height:0}.scp .cols{flex:1;min-height:0}.scn{color:var(--mut);font-size:1rem}.sci .lbl .scs{font-size:1rem;color:var(--txt);opacity:.85}.sci .lbl .scd,.sci .lbl .sct{font-size:1rem;color:var(--acct);font-weight:700}.mrow small{color:var(--mut)}
 .tcams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
 .tcams figure{margin:0;position:relative;border-radius:.7rem;overflow:hidden;background:#0b1119;aspect-ratio:4/3}
 .tcams img{width:100%;height:100%;object-fit:cover;display:block}.tcams figure.bad img{opacity:0}.tcams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
@@ -307,6 +308,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
  .tab{font-size:1.15rem;white-space:nowrap}
  main{padding:.4rem 1rem 2rem;overflow:visible}
  .cols{grid-auto-flow:row;grid-auto-columns:auto;height:auto;grid-template-rows:none}
+ .scp{height:auto}.scp .cols{flex:none}.scp .col{min-height:auto}
  .week{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:none}.day{min-width:0}
  /* chores chart on a phone: chore name on its own line, the 7 days under it */
  table.chart:not(.meals),table.chart:not(.meals) tbody{display:block}
@@ -696,19 +698,19 @@ const boxIcons=(c,d)=>doneList(c,d).map(g=>g.map(x=>g.length===1&&x===c.member&&
 const isSplit=(c,d)=>doneList(c,d).some(g=>g.length>1);
 
 /* ---------- views ---------- */
-const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['team','📣 Team'],['shop','🛒 Shop'],['settings','⚙']];
+const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['team','📣 Team'],['school','🎒 School'],['shop','🛒 Shop'],['settings','⚙']];
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['wx','🌦 Weather town'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
-const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather town'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 /* keep a drop-down menu on screen: slide it left from the right edge (phones), and scroll it if it is taller than the room below */
 function fitMenu(M){const g=M.querySelector('.gmenu');if(!g)return;const w=g.offsetWidth,l=parseFloat(g.style.left)||0;
   g.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';const t=parseFloat(g.style.top)||0;
   if(t+g.offsetHeight>innerHeight-8){g.style.maxHeight=Math.max(160,innerHeight-t-8)+'px';g.style.overflowY='auto'}}
 function gearMenu(){const g=$('[data-k="tab-settings"]'),r=g.getBoundingClientRect(),M=$('#modal');modalReturn='tab-settings';
-  const items=SET_SECS.filter(([s])=>(s!=='cals'||calendars.length)&&(s!=='ts'||cfg.backend));if(window.FPApp)items.push(['exit','🚪 Exit planner']);
+  const items=SET_SECS.filter(([s])=>(s!=='cals'||calendars.length)&&(!['ts','school'].includes(s)||cfg.backend));if(window.FPApp)items.push(['exit','🚪 Exit planner']);
   M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-r.width-10))}px">${items.map(([s,l])=>`<button class="gi" data-f data-k="gs-${s||'all'}" data-sec="${s}">${l}</button>`).join('')}</div>`;
   M.hidden=false;fitMenu(M);M.onclick=e=>{const b=e.target.closest('[data-sec]');if(!b){if(!e.target.closest('.gmenu'))close();return}
     const s=b.dataset.sec;close();if(s==='exit'){ACT.exitApp();return}if(s==='bins'){go('chores');setTimeout(binsForm,0);return}setSec=s;view='settings';render();focusFirst()};
@@ -812,6 +814,7 @@ function render(){
   }
   else if(view==='shop') renderShop(M);
   else if(view==='team') renderTeam(M);
+  else if(view==='school') renderSchool(M);
   else if(view==='settings') renderSettings(M);
   else if(view==='trip') renderTrip(M);
   if(busyD()&&['chores','tasks','notes','meals'].includes(view))M.insertAdjacentHTML('afterbegin',`<div class="emptyc loading" style="margin-bottom:1rem">⏳ Loading your family’s chores, to dos, notes and meals from Google…</div>`);
@@ -855,6 +858,9 @@ function renderSettings(M){
   ${calendars.length?`<div class="card"><h3>Whose calendar is whose</h3><p>Events from a calendar show in that person’s column. Otherwise a name in the event title decides, and the rest go to Family.</p>${calendars.map((c,i)=>{const w=data.calMap[c]!=null?who(data.calMap[c]):null;return `<div class="mrow" style="--c:${w?w.color:'#555'}"><span class="dot"></span><span class="grow">${esc(c)}</span><button class="btn" data-f data-k="cal-${i}" data-act="mapCal" data-i="${i}">${w?w.emoji+' '+esc(w.name):'Automatic'}</button></div>`}).join('')}</div>`:''}
   ${cfg.backend?`<div class="card"><h3>TeamSnap teams</h3><p>Team messages and schedule changes come from the TeamSnap emails in your Gmail. Each team shows in a person’s column. Automatic uses the child’s name in TeamSnap’s emails.</p>${tsTeams().map((t,i)=>{const w=who(tsTeamWho(t));return `<div class="mrow" style="--c:${w.color}"><span class="dot"></span><span class="grow">${esc(t)}</span><button class="btn" data-f data-k="tst-${i}" data-act="mapTeam" data-i="${i}">${(data.teamMap||{})[t]!=null?'':'Automatic · '}${w.emoji} ${esc(w.name)}</button></div>`}).join('')||`<p class="hint">${ts.err?esc(ts.err):ts.at?'No TeamSnap emails in the last 30 days.':'⏳ Loading…'}</p>`}
     <div class="chips" style="margin-top:.6rem"><button class="btn" data-f data-k="tsclub" data-act="tsClub">${data.tsClub===false?'Show':'Hide'} association news</button></div></div>`:''}
+  ${cfg.backend?`<div class="card"><h3>School emails</h3><p>The 🎒 School tab shows short summaries of the emails your kids’ schools send to your Gmail.</p>
+    <div class="mrow" style="--c:#8ab4ff"><span class="dot"></span><span class="grow">School addresses<br><small>${esc(schoolSet().from||'None yet. Add the part after the @ in your schools’ emails.')}</small></span><button class="btn" data-f data-k="scfrom" data-act="schoolFrom">Change</button></div>
+    ${data.members.map(m=>{const w=schoolSet().kids[m.id];return `<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}${w?`<br><small>${esc(w)}</small>`:''}</span><button class="btn" data-f data-k="sck-${m.id}" data-act="schoolKid" data-id="${m.id}">${w!=null?'🎒 In school':'Not in school'}</button></div>`}).join('')}</div>`:''}
   <div class="card"><h3>Weather, sunrise and sunset</h3><p>${(data.place===undefined?HOME:data.place)?'Showing '+esc((data.place||HOME).name)+'.':'Pick a town to show the weather, sunrise and sunset at the top.'}</p><button class="btn" data-f data-k="setplace" data-act="setPlace">${data.place?'Change':'Choose'} town</button></div>
   <div class="card"><h3>Theme</h3><p>Pick a look for this screen. Each TV and phone keeps its own, so the TV can stay dark while a phone is light.</p>
     <div class="thms">${THEMES.map(([k,n,b,c])=>`<button class="thm${themeKey()===k?' on':''}" data-f data-k="thm-${k}" data-act="setTheme" data-t="${k}"><span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${n}</b><small>${b}</small></button>`).join('')}</div></div>
@@ -948,6 +954,36 @@ function tsShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&
   M.innerHTML=`<form class="rv tsv"><h3>${e} ${esc(x.title)}</h3><div class="meta">${esc([l,tsTeamOf(x),x.from,new Date(x.at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · '))} · ${w.emoji} ${esc(w.name)}</div>
     <div class="dir" tabindex="-1" data-f data-k="tsv-body">${esc(x.text||'')}</div><div class="mbtns"><button type="button" class="btn" data-f data-k="tsv-close">Close</button></div></form>`;
   M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());f.querySelector('[data-k="tsv-close"]').addEventListener('click',close);f.querySelector('[data-k="tsv-close"]').focus()}
+/* ---------- School: summaries of the schools' emails, made by the Google script (school_ in Code.gs) ---------- */
+const sc={items:[],hidden:0,left:0,at:0,err:'',busy:false};
+const schoolSet=()=>({from:'',...(data.school||{}),kids:(data.school||{}).kids||{}});
+/* columns: the people marked as in school in ⚙; until then, those who earn money for chores, else everyone */
+function schoolKids(){const k=schoolSet().kids,a=data.members.filter(m=>k[m.id]!=null),b=data.members.filter(earns);return a.length?a:b.length?b:data.members}
+async function loadSchool(force){
+  if(!cfg.backend||sc.busy||(!force&&Date.now()-sc.at<(sc.left?20e3:10*60e3)))return;sc.busy=true;const had=sc.left;
+  try{const j=await S.get('school');sc.items=j.items||[];sc.hidden=j.hidden||0;sc.left=j.left||0;sc.err=j.warn||''}
+  catch(e){const m=String(e.message||e);sc.err=/unknown action/.test(m)?'Update the Google script (new Code.gs) to see school emails.':/no claude key/.test(m)?'Add ANTHROPIC_API_KEY to the Google script’s properties so the emails can be summarized.':/Gmail|permission|authoriz/i.test(m)?'In Apps Script, run “authorize” once so the script can read the school emails.':/fetch|network|load failed/i.test(m)?'Can’t reach Google right now.':m}
+  finally{sc.busy=false;sc.at=Date.now()}
+  /* new emails are read a few at a time: carry on while that is getting somewhere */
+  if(sc.left&&!sc.err&&(!had||sc.left<had))setTimeout(()=>loadSchool(true),1500);
+  if(view==='school'&&$('#modal').hidden)render()}
+setInterval(()=>{if(!document.hidden&&view==='school')loadSchool()},60e3);
+const scDay=x=>x.due||x.date||'',scSoon=x=>scDay(x)>=dkey(new Date());
+const scWhen=k=>{const [y,m,d]=k.split('-').map(Number),n=Math.round((+new Date(y,m-1,d)-+sod(new Date()))/DAY);return n===0?'today':n===1?'tomorrow':new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+function scItem(x,k){const day=scDay(x);
+  return `<button class="item sci" data-f data-k="${k}" data-act="scOpen" data-id="${esc(x.id)}"><span class="lbl">${esc(x.title)}${day?`<small class="scd">${x.due?'⏰ Due':'📅'} ${esc(scWhen(day))}</small>`:''}<small class="scs">${esc(x.summary)}</small>${x.todo?`<small class="sct">☑ ${esc(x.todo)}</small>`:''}<small>${esc([x.from,tsAgo(x)].filter(Boolean).join(' · '))}</small></span></button>`}
+function renderSchool(M){loadSchool();const kids=schoolKids(),ids=kids.map(m=>m.id);
+  const col=(p,l)=>{const soon=l.filter(scSoon).sort((a,b)=>scDay(a).localeCompare(scDay(b))),rest=l.filter(x=>!scSoon(x)),it=x=>scItem(x,'sc-'+(p.id||'all')+'-'+x.id);
+    return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}</h2><div class="body">${soon.length?`<div class="sec">Coming up</div>${soon.map(it).join('')}`:''}${rest.length?`<div class="sec">Earlier emails</div>${rest.map(it).join('')}`:''}${l.length?'':`<div class="empty">${sc.left?'⏳ Reading…':'No school emails'}</div>`}</div></section>`};
+  const note=!cfg.backend?'Connect your Google script in ⚙ to see school emails.':sc.err?'⚠ '+esc(sc.err):sc.left?`⏳ Reading ${sc.left} more email${sc.left===1?'':'s'}…`:sc.at&&!schoolSet().from?'Add your schools’ email addresses in ⚙ → 🎒 School emails.':'';
+  M.innerHTML=`<div class="scp"><div class="wkbar"><b>🎒 School · last 30 days</b><button class="btn" data-f data-k="scre" data-act="scRefresh">🔄 Refresh</button>${note?`<span class="scn">${note}</span>`:sc.hidden?`<span class="scn">🔒 ${sc.hidden} private email${sc.hidden===1?'':'s'} left out</span>`:''}</div>
+    ${cfg.backend&&!sc.at?LOADING:!cfg.backend?'':`<div class="cols">${kids.map(m=>col(m,sc.items.filter(x=>x.kids.includes(m.id)))).join('')}${col({id:'',name:'School news',emoji:'🏫',color:FAMILY.color},sc.items.filter(x=>!x.kids.some(k=>ids.includes(k))))}</div>`}</div>`}
+function scShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';const M=$('#modal'),w=schoolKids().filter(m=>x.kids.includes(m.id));
+  M.innerHTML=`<form class="rv tsv"><h3>🎒 ${esc(x.title)}</h3><div class="meta">${esc([x.from,new Date(x.at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · '))}${w.map(m=>` · ${m.emoji} ${esc(m.name)}`).join('')}</div>
+    <div class="dir" tabindex="-1">${esc([x.summary,x.date&&'📅 '+scWhen(x.date),x.todo&&'☑ '+x.todo+(x.due?' (due '+scWhen(x.due)+')':'')].filter(Boolean).join('\n\n'))}</div><p class="hint">This is a summary. The full email is in your Gmail.</p><div class="mbtns"><button type="button" class="btn" data-f data-k="scv-close">Close</button></div></form>`;
+  M.hidden=false;const f=M.querySelector('form'),b=f.querySelector('[data-k="scv-close"]');f.addEventListener('submit',ev=>ev.preventDefault());b.addEventListener('click',close);b.focus()}
+/* a changed setting reaches the script with the next save, so ask again a little later */
+function schoolSave(f){const s=schoolSet();f(s);data.school=s;change();setTimeout(()=>loadSchool(true),6000)}
 /* ---------- modal forms ---------- */
 let modalReturn=null;
 function form(title,fields,onSave,onDelete){
@@ -1075,6 +1111,11 @@ const ACT={
   clearSample(){data.chores=[];data.tasks=[];data.notes=[];data.choreDone={};change();toast('Sample items removed')},
   mapTeam(b){const t=tsTeams()[+b.dataset.i],tm=data.teamMap||(data.teamMap={});form('📣 '+t,[{name:'m',type:'pick',label:'Show this team’s messages for',value:tm[t]!=null?tm[t]:'auto',options:[{v:'auto',l:'Automatic'},...[...data.members,FAMILY].map(m=>({v:m.id,l:m.emoji+' '+m.name}))]}],v=>{if(v.m==='auto')delete tm[t];else tm[t]=v.m;change()})},
   tsOpen(b){tsShow(ts.items.find(x=>x.id===b.dataset.id))},
+  scOpen(b){scShow(sc.items.find(x=>x.id===b.dataset.id))},
+  scRefresh(){sc.at=0;loadSchool(true);toast('Checking school emails…')},
+  schoolFrom(){form('🎒 School addresses',[{name:'q',label:'The part after the @ in each school’s emails, or a whole address (comma separated)',value:schoolSet().from,ph:'e.g. myschool.ca, office@otherschool.ca'}],v=>schoolSave(s=>{s.from=v.q}))},
+  schoolKid(b){const m=mem(b.dataset.id),w=schoolSet().kids[m.id];form('🎒 '+m.name,[{name:'on',type:'pick',label:'Show a column on the School tab',value:w!=null?'1':'0',options:[{v:'1',l:'🎒 Yes'},{v:'0',l:'No'}]},{name:'w',label:'School, teachers, class or grade, as written in the emails (comma separated). Emails that name '+m.name+' are always included.',value:w||'',ph:'e.g. Maple Elementary, Ms. Smith, Grade 7'}],
+    v=>schoolSave(s=>{if(v.on==='1')s.kids[m.id]=v.w;else delete s.kids[m.id]}))},
   tsClub(){data.tsClub=data.tsClub===false;change()},
   tsWho(b){cfg.tsWho=b.dataset.m==null||cfg.tsWho===b.dataset.m?null:b.dataset.m;saveLocal();render()},
   tsRefresh(){ts.at=0;loadTS(true);toast('Checking TeamSnap…')},

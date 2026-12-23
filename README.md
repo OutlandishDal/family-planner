@@ -15,6 +15,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
+| 🎒 School | Summaries of the last 30 days of school emails, one column per kid (see "School emails") |
 | 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
 | ⚙ | Family members, Google connection, which calendar belongs to whom, phone QR code |
 
@@ -139,6 +140,18 @@ To turn it on:
 Each team goes to the child named in TeamSnap's emails ("Add Sam's Availability"). To change it, open ⚙ → 📣 TeamSnap teams. "Hide association news" there takes club announcements off the Team tab.
 
 TeamSnap's team chat doesn't send emails, so chat messages can't show.
+
+## School emails
+
+The 🎒 **School** tab has one column per kid with short English summaries of the emails their schools sent in the last 30 days (French emails too). Emails with an upcoming date or deadline are at the top. Emails that aren't about one kid go under **School news**.
+
+To turn it on:
+1. Update Code.gs in Apps Script (or run `tv\Push-Script.ps1`) and deploy a new version. If you haven't run **authorize** for TeamSnap yet, run it once.
+2. The summaries are written by Claude, so `ANTHROPIC_API_KEY` must be set (see "Groceries", step 4).
+3. On the planner, open ⚙ → 🎒 School emails. Under **School addresses**, enter the part after the @ in your schools' emails. SchoolMessenger, School Cash Online, ManageBac and Google Classroom are already included.
+4. For each kid, press the button and enter their school, teachers or grade as the emails write them. An email that names a kid goes to that kid; otherwise these words decide.
+
+Privacy: emails about learning plans, counselling or therapy, and absence notices, are left out by the script before anything is sent to Claude. Claude then flags other private ones (one student's health, behaviour or marks, for example), and those are left out too. The tab says how many were left out. The other emails' text goes to Claude (Anthropic) to be summarized. Summaries, with the start of each email's text, are kept in `family-planner-school.json` in your Google Drive for 30 days, so each email is read only once. The TV never gets the email itself. Attachments aren't read.
 
 ## Putting it on a TV
 
