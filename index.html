@@ -659,11 +659,16 @@ const doneFor=(c,d,mid)=>doneList(c,d).length>=needOf(c)||(eachDoes(c)&&timesBy(
 const perTime=c=>(c.pts||1)/(c.split&&timesOf(c)>1?timesOf(c):1);
 function starsRaw(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{doneList(c,d).forEach(g=>{if(g.includes(mid))s+=perTime(c)/g.length})})}return s}
 /* last week's totals and who has been paid: data.paid['<Monday>|<member id>']={amt,st,at}. The amount is kept as it was when paid,
-   so later changes to chores or to the money per star don't rewrite it. payOff steps back to weeks that still need paying. */
-let payOff=0;
+   so later changes to chores or to the money per star don't rewrite it. payOff steps back to weeks that still need paying.
+   The row goes away once nobody is owed for last week; 💵 Past pay under the chart (payOpen) brings it back, e.g. to undo a mistake. */
+let payOff=0,payOpen=false;
+const payFirst=()=>Object.keys(data.choreDone||{}).map(k=>k.slice(0,10)).sort()[0];
+const payDue=ws=>data.members.some(m=>!(data.paid||{})[payKey(ws,m.id)]&&earned(m,ws).amt>0);
+const payShown=now=>payOpen||payOff>0||payDue(addD(now,-7));
+const payAny=now=>{const f=payFirst();return !busyD()&&!!f&&f<dkey(now)};
 const payKey=(ws,mid)=>dkey(ws)+'|'+mid;
 function payHtml(now){
-  const monday=dkey(now),first=Object.keys(data.choreDone||{}).map(k=>k.slice(0,10)).sort()[0];if(busyD()||!first||first>=monday)return '';
+  const first=payFirst();if(!payAny(now)||!payShown(now))return '';
   const ws=addD(now,-7*(1+payOff)),fmt=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});let owed=0,paid=0;
   const items=[...data.members].sort((a,b)=>earns(b)-earns(a)).map(m=>{const e=earned(m,ws),p=(data.paid||{})[payKey(ws,m.id)],nm=`${m.emoji} ${esc(m.name)} · ⭐ ${p?p.st:e.st}`;
     if(p){paid++;return `<button class="btn pi paid" style="--c:${m.color}" data-f data-k="pay-${m.id}" data-act="pay" data-id="${m.id}" data-ws="${dkey(ws)}">${nm} · <b>${money(p.amt)}</b><small>✅ Paid ${fmt(new Date(p.at+'T12:00'))}</small></button>`}
@@ -776,7 +781,7 @@ function render(){
     ${payHtml(ws)}
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}"><span class="dl">${DN[d.getDay()]}</span> ${d.getDate()}</th>`).join('')}</tr>
     ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${eachDoes(c)||together(c)?peopleOf(c).map(x=>who(x).emoji+' '+esc(who(x).name)).join(' + '):m.emoji+' '+esc(m.name)} · ${c.pts||1}⭐${together(c)?' shared':eachDoes(c)?' per person':''}${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${doneList(c,d).length?' on':''}${doneList(c,d).flat().length>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${needOf(c)>1&&doneList(c,d).length<needOf(c)&&(dueOn(c,d)||doneList(c,d).length)?`<small>${doneList(c,d).length}/${needOf(c)}</small>`:isSplit(c,d)?'<small>split</small>':''}</button></td>`).join('')}</tr>`).join('')}
-    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button></div>`;
+    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>${payAny(ws)&&(payOpen||!payShown(ws))?` <button class="btn" data-f data-k="paypast" data-act="payPast">💵 ${payOpen?'Hide past pay':'Past pay'}</button>`:''}</div>`;
     {const s=M.querySelector('.score');if(s)M.style.setProperty('--sh',(s.offsetHeight-10)+'px')}
   }
   else if(view==='tasks'){
@@ -968,7 +973,11 @@ const ACT={
     choreDay(c,day)},
   pay(b){const m=mem(b.dataset.id),ws=new Date(b.dataset.ws+'T00:00'),k=payKey(ws,b.dataset.id),P=data.paid||(data.paid={});if(!m)return;
     if(P[k]){delete P[k];change();toast(`${m.name} marked as not paid`);return}
-    const e=earned(m,ws);if(!(e.amt>0))return;P[k]={amt:e.amt,st:e.st,at:dkey(new Date())};change();toast(`✅ ${m.name} paid ${money(e.amt)}`)},
+    const e=earned(m,ws);if(!(e.amt>0))return;P[k]={amt:e.amt,st:e.st,at:dkey(new Date())};
+    /* last one paid: the row closes, and the focus goes to the tab, where a second OK press changes nothing */
+    const done=!payOff&&!payDue(ws);if(done)payOpen=false;change();
+    if(done){if(!TOUCH){const t=$('.tab.on');t&&t.focus()}toast(`✅ Everyone is paid for last week. To undo, use 💵 Past pay under the chart.`)}else toast(`✅ ${m.name} paid ${money(e.amt)}`)},
+  payPast(){payOpen=!payOpen;payOff=0;render();const f=payOpen?$('.pay [data-f]'):$('[data-k="paypast"]');if(f){if(!TOUCH)f.focus();f.scrollIntoView({block:'center'})}},
   payWeek(b){payOff=Math.max(0,payOff+ +b.dataset.d);render();if(!TOUCH){const f=$(`[data-k="${b.dataset.k}"]`)||$('.pay .pg');f&&f.focus()}},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
@@ -1483,7 +1492,7 @@ function mergeReport(ok,bad,saved){
 Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))},mergeDups(){mergeDups()}});
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
-function go(v){setSec='';view=v;payOff=0;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
+function go(v){setSec='';view=v;payOff=0;payOpen=false;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{if(el.disabled)return false;const r=el.getBoundingClientRect();return r.width&&r.height})}
