@@ -975,7 +975,7 @@ const ACT={
     signIn(u)},
   async loginCode(b){const c=($('#lgc').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){toast('The code has 8 letters and numbers, like ABCD-2345');return}
     if(b.disabled)return;b.disabled=true;b.textContent='Signing in…';
-    try{const j=await (await fetch(FAMILY_SCRIPT+'?a=code&c='+c)).json();
+    try{const j=await (await fetch(FAMILY_SCRIPT+'?a=code&code='+c)).json();
       if(j.k){signIn(FAMILY_SCRIPT+'?k='+encodeURIComponent(j.k));toast('✅ Signed in');return}
       toast(j.error==='too many tries'?'Too many wrong codes. Wait 10 minutes and try again.':j.error==='wrong code'?'That code is wrong or has run out. Get a new one on your phone.':'Codes aren’t turned on in your Google script yet. Use the family link.')}
     catch(e){toast('Can’t reach Google from this screen. Its network may block script.google.com.')}

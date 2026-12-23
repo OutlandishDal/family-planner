@@ -25,7 +25,7 @@ const PRIVATE_WORDS = ['surprise', 'secret', 'private', 'confidential', 'gift', 
 const HIDE_PRIVATE_VISIBILITY = true;
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.a === 'code') return json_(codeUse_(e.parameter.c)); // the one request that needs no key
+  if (e && e.parameter && e.parameter.a === 'code') return json_(codeUse_(e.parameter.code)); // the one request that needs no key. (Google rejects a parameter named "c".)
   if (!ok_(e)) return json_({ error: 'bad key' });
   const a = e.parameter.a || 'load';
   if (a === 'events') return json_(events_(Math.min(+e.parameter.days || 14, 60), e.parameter.from));
