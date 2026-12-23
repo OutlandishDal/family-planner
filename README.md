@@ -33,7 +33,9 @@ Arrow keys move between items, OK ticks a chore or to do, Back closes a window a
 
 The top of the phone remote is **＋ Add to the planner**: pick To do, Chore, Meal or Note, type it (or use the 🎤 on your phone keyboard to talk), pick who and when, and tap Add. The TV saves it and the phone shows what was added.
 
-Weather comes from Open-Meteo (free, no key). The town is set in ⚙ (Tsawwassen by default).
+Weather comes from Open-Meteo (free, no key). The towns are set in ⚙ → Weather towns (Tsawwassen by default). With two or more, the weather takes turns between them, and each screen starts with the town it is in and stays on it longer.
+
+A phone or computer works out its town from its own location, if you allow it. A TV has no location sensor, so it goes by the rough area of its internet connection, looked up at get.geojs.io. That can be wrong, so you can also pick the town in ⚙. The screen compares the position with your towns, then drops it: it keeps only the town's name, on that screen, and nothing about where you are goes to Google or this repository.
 
 ## Connect Google: two ways
 
