@@ -363,9 +363,22 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 /* the remote's highlight ring always wins over a theme's or today's own shadow, or the highlight can't be seen moving */
 [data-f]:focus{box-shadow:0 0 0 .22rem var(--focus)!important}
 .chip.sw.on:focus{box-shadow:0 0 0 .2rem #fff inset,0 0 0 .22rem var(--focus)!important}
+/* loading screen: plain HTML and CSS at the top of the page, so it shows before the planner's script has arrived */
+#splash{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3rem;transition:opacity .3s}
+#splash.off{opacity:0;pointer-events:none}
+#splash svg{width:11rem;height:11rem}
+#splash b{font-size:2.8rem;font-weight:750;line-height:1.1}
+#splash .bar{width:22rem;max-width:70vw;height:.6rem;border-radius:1rem;background:var(--line2);overflow:hidden;border:0;padding:0;margin:0;box-shadow:none}
+#splash .bar i{display:block;width:40%;height:100%;border-radius:1rem;background:var(--tabon);animation:spl 1.3s ease-in-out infinite alternate;will-change:transform}
+#splash p{margin:0;font-size:1.3rem;color:var(--mut)}
+#splash .slow{opacity:0;animation:splslow .4s 15s forwards}
+@keyframes spl{from{transform:translateX(0)}to{transform:translateX(150%)}}
+@keyframes splslow{to{opacity:1}}
+@media (max-width:760px){#splash svg{width:7rem;height:7rem}}
 </style>
 </head>
 <body>
+<div id="splash" role="status"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0e1622"/><g transform="translate(96 96) scale(1) translate(-96 -96)"><rect x="31" y="38" width="131" height="124" rx="13" fill="#eef3f8"/><path d="M44 38h105a13 13 0 0 1 13 13v27h-131v-27a13 13 0 0 1 13-13z" fill="#ffd166"/><rect x="44" y="90" width="18.5" height="61" rx="6" fill="#ff7b7b"/><rect x="65.5" y="90" width="18.5" height="61" rx="6" fill="#5cc8ff"/><rect x="87" y="90" width="18.5" height="61" rx="6" fill="#8be38b"/><rect x="108.5" y="90" width="18.5" height="61" rx="6" fill="#ffb35c"/><rect x="130" y="90" width="18.5" height="61" rx="6" fill="#c79bff"/></g></svg><b>Family Planner</b><div class="bar"><i></i></div><p>Loading…</p><p class="slow">Taking longer than usual. Check that the Wi-Fi is working.</p></div>
 <header>
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
@@ -380,7 +393,6 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 <div id="cams" hidden></div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
-<script src="js/qrcode.js"></script>
 <script src="js/site.js"></script>
 <script>
 (function(){
@@ -507,6 +519,7 @@ const G={
 };
 /* ---------- Apps Script connection (alternative to sign-in) ---------- */
 const S={
+  par:true,   /* lists and calendar can be asked for at the same time */
   url:a=>cfg.backend+(cfg.backend.includes('?')?'&':'?')+'a='+a,
   async get(a,x){const r=await fetch(S.url(a)+(x||''));const j=await r.json();if(j.error)throw new Error(j.error);return j},
   load(){return S.get('load')},
@@ -529,7 +542,7 @@ async function pull(){
   if(dirty){await push();if(dirty)return}
   try{const j=await st.load();if(j&&j.members&&!dirty&&(j.rev||0)>=(data.rev||0)){data=j;saveLocal();render()}
       else if(j&&!j.members&&!data.sample){await push()}
-      syncErr='';lastSync=new Date();}
+      syncErr=evErr;lastSync=new Date();}
   catch(e){syncErr=errMsg(e,'Can’t reach Google')}
   if(!dataLoaded){dataLoaded=true;render()}
   showSync();
@@ -541,6 +554,7 @@ function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)
 /* private notes never show on any screen. The Google script already leaves them out; this also covers Google sign-in and a script that hasn't been updated.
    Keep it in step with hidden_() in google/Code.gs */
 const PRIVATE_EV=/^[^a-z0-9]*reminders?\b|#private|#hide|🔒/i;
+let evErr='';   /* a calendar problem stays on show when only the lists come through */
 let baseEv=[],baseFrom=0,baseTo=0,extra={},oldScript=false;
 function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{if(PRIVATE_EV.test(e.title||''))return;const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
 function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(ws,-1),b=+addD(ws,8);if(a>=baseFrom&&b<=baseTo)return;
@@ -552,11 +566,13 @@ function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(w
 async function pullEvents(){
   const st=store();
   if(!st){events=cfg.sampleEvents?sampleEvents():[];render();return}
-  try{const j=await st.events();baseEv=(j.events||[]).map(fixAllDay);baseFrom=+addD(sod(new Date()),-7);baseTo=+addD(sod(new Date()),29);extra={};mergeEv();calendars=j.calendars||[];syncErr='';lastSync=new Date();render()}
-  catch(e){syncErr=errMsg(e,'Can’t reach Google Calendar')}
+  try{const j=await st.events();baseEv=(j.events||[]).map(fixAllDay);baseFrom=+addD(sod(new Date()),-7);baseTo=+addD(sod(new Date()),29);extra={};mergeEv();calendars=j.calendars||[];syncErr=evErr='';lastSync=new Date();render()}
+  catch(e){syncErr=evErr=errMsg(e,'Can’t reach Google Calendar')}
   if(!evLoaded){evLoaded=true;render()}
   showSync();
 }
+/* first download: both at once where the store allows it, so the calendar doesn't wait for the lists */
+async function firstLoad(){const st=store(),ev=st&&st.par?pullEvents():null;await pull();weather();await(ev||pullEvents())}
 function showSync(){try{headerQr()}catch(e){}const el=$('#sync');el.className=!store()?'':syncErr?'bad':lastSync?'ok':'';el.textContent=!store()?(data.sample?'Sample data':'Saved on this screen'):syncErr?'⚠ '+syncErr:lastSync?'Synced '+hm(lastSync):'Loading from Google…'}
 
 /* which family member an event belongs to */
@@ -718,7 +734,7 @@ function renderLogin(M){const typed=['#lgc','#lgu'].map(q=>[q,($(q)||{}).value||
    Only Google is involved, so it works where the ntfy.sh relay below is blocked. */
 const codesOn=()=>!!FAMILY_SCRIPT&&(cfg.backend||'').startsWith(FAMILY_SCRIPT+'?');
 let invCode=null;
-function signIn(u){cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(()=>{weather();pullEvents()})}
+function signIn(u){cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;evErr='';render();firstLoad()}
 /* phone-to-TV sign in: the TV shows a one-time code; a signed-in phone sends the family link to it over a private ntfy channel */
 let pairTopic='',pairES=null;
 function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
@@ -1692,7 +1708,14 @@ setInterval(pullEvents,Math.max(2,cfg.refreshMin)*60e3);
 /* keep the TV from treating the page as idle where the browser supports it */
 if(navigator.wakeLock){const wl=()=>navigator.wakeLock.request('screen').catch(()=>{});wl();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wl()})}
 
-render();showSync();weather();try{headerQr()}catch(e){}pull().then(()=>{weather();pullEvents()});
+/* the loading screen goes once there is something to show: straight away with lists saved on this screen,
+   otherwise after the first download (12 s at most, then the planner shows its own "Loading" notes) */
+let splashOff=()=>{splashOff=()=>{};requestAnimationFrame(()=>setTimeout(()=>{const s=$('#splash');if(!s)return;s.classList.add('off');setTimeout(()=>s.remove(),400)},0))};
+render();showSync();weather();
+firstLoad();
+if(busyD()){const w=setInterval(()=>{if(!busyD()){clearInterval(w);splashOff()}},200);setTimeout(()=>splashOff(),12e3)}else splashOff();
+/* the QR code maker comes after the first screen is up, so the planner doesn't wait for it */
+{const q=document.createElement('script');q.src='js/qrcode.js';q.onload=()=>{hqrKey='';try{headerQr()}catch(e){}if(locked()||view==='settings')render()};document.body.appendChild(q)}
 })();
 </script>
 </body>
