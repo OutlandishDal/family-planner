@@ -11,7 +11,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Today | Weather strip (chance of rain hour by hour for 24 hours, 8-day forecast), then a column per person (plus Family): today's events, today's chores with stars and a done ring, open to dos |
 | Week | Seven days of calendar events, coloured by person, with each day's forecast |
 | Meals | Breakfast, lunch and dinner for each day of the week. Dinner also shows on Week, and today's meals in the Family column |
-| Chores | Weekly chore chart with a tick per day and a star score per person. A chore can have several people: each does it for full stars, or they do it together and split them. Press a filled box to take someone off, or to pick another person and Add (full stars each), Split or Change; plus last week's totals: press a person to tick off that they were paid (press again to undo), or ‹ Earlier for a week you missed |
+| Chores | Weekly chore chart with a tick per day and a star score per person. A chore can have several people: each does it for full stars, or they do it together and split them. Press a filled box to take someone off, or to pick another person and Add (full stars each), Split or Change; plus last week's totals: press a person to tick off that they were paid (press again to undo; the row goes away once everyone is paid, and 💵 Past pay under the chart brings it back), or ‹ Earlier for a week you missed |
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
@@ -68,9 +68,13 @@ A small Google Apps Script, running in your own Google account, reads your calen
    `https://script.google.com/macros/s/AKfy…/exec?k=YOUR_KEY`
 7. In ⚙ > **Edit from your phone**, scan the QR code with each phone. The phone gets the same connection.
 
+**Sign in with a short code:** for a screen that can't scan the QR code or is on a network that blocks ntfy.sh (work, for example). Put your Web app URL, *without* `?k=…`, in `js/site.js` as `FAMILY_SCRIPT`. Then on a signed-in phone choose ⚙ > **Invite family** > **Get a code**, and type the code on the other screen. A code works once, for 10 minutes, and 20 wrong codes block all codes for 10 minutes. The address alone doesn't open anything, because the script answers only to the key or a current code. The other screen still has to be able to reach script.google.com.
+
 **Privacy filter (script only):** only calendars ticked in Google Calendar's left-hand list are shown (`ONLY_TICKED`; untick one there and it leaves the TV within 10 minutes). At the top of `Code.gs`, `SKIP_CALENDARS` leaves whole calendars out (the *Wife* calendar is listed), `PRIVATE_WORDS` hides any event whose title, description or location contains one of those words (surprise, secret, gift, private and similar), and events set to *Private* in Google Calendar are always hidden. Add `#private` or 🔒 to any event to hide it. This happens inside Google, so hidden events never reach the TV or phones. After editing, deploy a new version.
 
 For both options: events are put in a person's column by calendar (⚙ > Whose calendar is whose), or by their name appearing in the event title, otherwise under Family. Calendar events refresh every 10 minutes and lists every minute.
+
+**Personal notes:** events whose title starts with *Reminder* are never shown (`PRIVATE_TITLE` in `Code.gs`; the planner page checks this as well).
 
 Keep the URL with the key private: anyone with it can read the calendar events and lists. To cut access, change `KEY` and deploy a new version.
 

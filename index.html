@@ -41,10 +41,14 @@ header>.hr{grid-row:1/3;grid-column:5;margin:0}
 /* what's on now, or next, in the space between Add new and the QR */
 header>#nxt{grid-row:2;grid-column:4;justify-self:start;min-width:0;max-width:100%}
 .nxt{background:var(--panel);border:1px solid var(--line);border-left:.45rem solid var(--c);border-radius:1rem;padding:.45rem 1.1rem .5rem .9rem;line-height:1.3}
-.nxt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxt,.card2,.bar{cursor:pointer}.nxt:focus{outline:none}
 .nxt .nw{font-size:1.05rem;color:var(--mut)}.nxt .nw b{color:var(--acct);font-weight:750}.nxt.live .nw b{color:var(--ok)}
 .nxt .nt{font-size:1.5rem;font-weight:700}
+.nxt .nt.two{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
 .nxt .nl{font-size:1rem;color:var(--mut)}
+/* one event in full */
+.evd .et{font-size:2rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere;border-left:.45rem solid var(--c);padding-left:1rem}
+.evd .er{font-size:1.3rem;color:var(--mut);overflow-wrap:anywhere}
 /* weather strip (Today): next 24 hours of rain like the Snowglass snow chart, then the next days */
 #wxs{display:flex;gap:1rem;padding:0 2rem .6rem;align-items:stretch}
 .hrs{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem .8rem .35rem;display:flex;flex-direction:column}
@@ -251,11 +255,12 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .gi:focus,.gi:hover{border-color:var(--focus);background:rgba(92,196,255,.12);outline:none}
 .sethd{grid-column:1/-1}
 body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #sync{display:none!important}
-.login{display:grid;place-items:center;min-height:60vh}.lcard{background:var(--panel);border:1px solid var(--line);border-radius:1.3rem;padding:1.6rem 1.8rem;width:min(44rem,94vw);display:grid;gap:.9rem}
+.login{display:grid;place-items:center;min-height:60vh}.lcard{background:var(--panel);border:1px solid var(--line);border-radius:1.3rem;padding:1.6rem 1.8rem;width:min(44rem,94vw);display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem}.lcard input{min-width:0;width:100%}@media (max-width:520px){.lpair{flex-direction:column;align-items:flex-start}}
 .lcard h2{margin:0;font-size:2rem}.lcard p{margin:0;color:var(--mut);font-size:1.15rem}.lcard label{display:grid;gap:.3rem;color:var(--mut)}
 .lnew{display:flex;gap:1rem;align-items:center;justify-content:space-between}.lnew p{margin:.2rem 0 0}.lnew a{color:var(--acct);font-weight:650}#lsq{background:#fff;border-radius:.4rem;line-height:0;flex:none}#lsq svg{width:6.5rem;height:6.5rem;display:block}
 .lpair{display:flex;gap:1.2rem;align-items:center;background:var(--panel2);border-radius:1rem;padding:.9rem}.lpair p{margin:.3rem 0 0}
 #lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
+.lcard input.code{font-size:1.8rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.lcard input.code::placeholder{opacity:.4}.inv p.bigcode{font-size:2.6rem;font-weight:800;letter-spacing:.1em;color:var(--txt);margin:.3rem 0;white-space:nowrap}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
 .trip .twxs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
 .twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
@@ -367,7 +372,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
   <button class="btn addi" data-f data-k="additem" data-act="addItem"><b>＋ Add new</b><small>chore · to do · meal · note</small></button>
-  <div id="nxt" class="nxt" hidden></div>
+  <div id="nxt" class="nxt" data-f data-k="nxt" data-act="evOpen" role="button" tabindex="-1" hidden></div>
   <a class="btn tvr" id="tvr" hidden>🎮 TV remote</a>
   <nav id="tabs"></nav>
   <div class="hr"><div id="hqr"></div></div>
@@ -378,6 +383,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <script src="js/qrcode.js"></script>
+<script src="js/site.js"></script>
 <script>
 (function(){
 'use strict';
@@ -498,7 +504,7 @@ const G={
     const lists=await Promise.all(cals.map(c=>gFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=${encodeURIComponent(t0)}&timeMax=${encodeURIComponent(t1)}`).then(r=>r.json()).catch(()=>({items:[]}))));
     const name=c=>c.summaryOverride||c.summary;
     const at=x=>x.dateTime?new Date(x.dateTime).toISOString():new Date(x.date+'T00:00').toISOString();
-    const ev=[];lists.forEach((l,i)=>(l.items||[]).forEach(e=>{if(e.status==='cancelled'||!e.start)return;ev.push({title:e.summary||'(busy)',start:at(e.start),end:at(e.end||e.start),allDay:!!e.start.date,cal:name(cals[i]),loc:e.location||''})}));
+    const ev=[];lists.forEach((l,i)=>(l.items||[]).forEach(e=>{if(e.status==='cancelled'||!e.start||e.visibility==='private'||e.visibility==='confidential'||PRIVATE_EV.test((e.summary||'')+' '+(e.description||'')))return;ev.push({title:e.summary||'(busy)',start:at(e.start),end:at(e.end||e.start),allDay:!!e.start.date,cal:name(cals[i]),loc:e.location||''})}));
     return {calendars:cals.map(name),events:ev}}
 };
 /* ---------- Apps Script connection (alternative to sign-in) ---------- */
@@ -534,8 +540,11 @@ async function pull(){
 function snapMid(x){const d=new Date(x);d.setHours(d.getHours()+12,0,0,0);d.setHours(0);return d.toISOString()}
 function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)}return e}
 /* events: the next few weeks are kept fresh; browsing further (e.g. February) fetches that stretch when you get there */
+/* private notes never show on any screen. The Google script already leaves them out; this also covers Google sign-in and a script that hasn't been updated.
+   Keep it in step with hidden_() in google/Code.gs */
+const PRIVATE_EV=/^[^a-z0-9]*reminders?\b|#private|#hide|🔒/i;
 let baseEv=[],baseFrom=0,baseTo=0,extra={},oldScript=false;
-function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
+function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{if(PRIVATE_EV.test(e.title||''))return;const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
 function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(ws,-1),b=+addD(ws,8);if(a>=baseFrom&&b<=baseTo)return;
   const f=addD(ws,-7),k=dkey(f);if(Object.keys(extra).some(x=>{const s0=+new Date(x+'T00:00');return a>=s0&&b<=s0+28*DAY}))return;
   extra[k]=null;st.events(f,28).then(j=>{const ev=(j.events||[]).map(fixAllDay);
@@ -578,21 +587,28 @@ function evTime(e,d){if(e.allDay)return 'All day';const s=new Date(e.start);retu
 function multiDay(e){const s=+new Date(e.start),en=+new Date(e.end);return e.allDay?en-s>DAY+36e5:(en-s>=DAY||(+sod(new Date(en-1))>+sod(new Date(s))&&new Date(en).getHours()>=6))}
 const shown=e=>!(cfg.hide||[]).includes(evWho(e));
 function card(e,d,k){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
-  return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}" tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
+  return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}" data-act="evOpen" data-ev="${events.indexOf(e)}" tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
 /* header: the event on now, else the next one. All-day and multi-day events and meals are left out.
    With several on at once, the one that started last shows; the same event on two calendars counts once. */
 function nowNext(){
   const el=$('#nxt'),now=Date.now(),seen=new Set();
   const L=locked()?[]:events.filter(e=>{const k=e.title+'|'+(+new Date(e.start));if(e.allDay||multiDay(e)||isMeal(e)||new Date(e.end)<=now||seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>new Date(a.start)-new Date(b.start));
   const on=L.filter(e=>new Date(e.start)<=now),e=on.length?on[on.length-1]:L[0];
-  el.hidden=!e;if(!e)return;
+  el.hidden=!e;if(!e)return;el.dataset.ev=events.indexOf(e);
   const s=new Date(e.start),w=who(evWho(e)),more=(on.length?on.length:L.filter(x=>+new Date(x.start)===+s).length)-1;
   const days=Math.round((sod(s)-sod(new Date()))/DAY),min=Math.ceil((s-now)/6e4);
   const when=on.length?'until '+hm(new Date(e.end)):(days===0?'':days===1?'Tomorrow ':days<7?DNL[s.getDay()]+' ':DN[s.getDay()]+' '+s.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' ')+hm(s)+(min<60?` · in ${min} min`:'');
   el.classList.toggle('live',!!on.length);el.style.setProperty('--c',w.color);
-  const h=`<div class="nw"><b>${on.length?'Now':'Next'}</b> · ${when}${more>0?` · +${more} more`:''}</div><div class="nt">${w.id?w.emoji+' ':''}${esc(e.title)}</div>${e.loc?`<div class="nl">📍 ${esc(e.loc)}</div>`:''}`;
+  const h=`<div class="nw"><b>${on.length?'Now':'Next'}</b> · ${when}${more>0?` · +${more} more`:''}</div><div class="nt${e.loc?'':' two'}">${w.id?w.emoji+' ':''}${esc(e.title)}</div>${e.loc?`<div class="nl">📍 ${esc(e.loc)}</div>`:''}`;
   if(el._h!==h){el._h=h;el.innerHTML=h}
 }
+/* one event in full: long titles and places are cut short in the header and on the week's bars */
+function evOpen(e,k){const w=who(evWho(e)),s=new Date(e.start),en=new Date(e.end),M=$('#modal'),D=d=>d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),last=e.allDay?new Date(en-1):en,one=+sod(s)===+sod(last);
+  const when=e.allDay?(one||last<s?D(s):D(s)+' – '+D(last))+' · All day':one?`${D(s)} · ${hm(s)} – ${hm(en)}`:`${D(s)} ${hm(s)} – ${D(en)} ${hm(en)}`;
+  modalReturn=k||'';
+  M.innerHTML=`<form class="evd" style="--c:${w.color}"><div class="et">${esc(e.title)}</div><div class="er">🕒 ${when}</div>${e.loc?`<div class="er">📍 ${esc(e.loc)}</div>`:''}<div class="er">${w.emoji} ${esc(w.name)}</div><div class="mbtns"><button type="button" class="btn" data-f data-k="evd-close">Close</button></div></form>`;
+  M.hidden=false;M.querySelector('form').addEventListener('submit',x=>x.preventDefault());M.onclick=x=>{if(x.target===M)close()};
+  const b=M.querySelector('button');b.addEventListener('click',close);b.focus()}
 function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
   return `<div class="tev${past?' past':''}" style="--c:${w.color}"><span class="tm">${evTime(e,d)}</span><span>${showWho&&w.id?w.emoji+' ':''}${esc(e.title)}</span></div>`}
 
@@ -645,11 +661,16 @@ const doneFor=(c,d,mid)=>doneList(c,d).length>=needOf(c)||(eachDoes(c)&&timesBy(
 const perTime=c=>(c.pts||1)/(c.split&&timesOf(c)>1?timesOf(c):1);
 function starsRaw(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{doneList(c,d).forEach(g=>{if(g.includes(mid))s+=perTime(c)/g.length})})}return s}
 /* last week's totals and who has been paid: data.paid['<Monday>|<member id>']={amt,st,at}. The amount is kept as it was when paid,
-   so later changes to chores or to the money per star don't rewrite it. payOff steps back to weeks that still need paying. */
-let payOff=0;
+   so later changes to chores or to the money per star don't rewrite it. payOff steps back to weeks that still need paying.
+   The row goes away once nobody is owed for last week; 💵 Past pay under the chart (payOpen) brings it back, e.g. to undo a mistake. */
+let payOff=0,payOpen=false;
+const payFirst=()=>Object.keys(data.choreDone||{}).map(k=>k.slice(0,10)).sort()[0];
+const payDue=ws=>data.members.some(m=>!(data.paid||{})[payKey(ws,m.id)]&&earned(m,ws).amt>0);
+const payShown=now=>payOpen||payOff>0||payDue(addD(now,-7));
+const payAny=now=>{const f=payFirst();return !busyD()&&!!f&&f<dkey(now)};
 const payKey=(ws,mid)=>dkey(ws)+'|'+mid;
 function payHtml(now){
-  const monday=dkey(now),first=Object.keys(data.choreDone||{}).map(k=>k.slice(0,10)).sort()[0];if(busyD()||!first||first>=monday)return '';
+  const first=payFirst();if(!payAny(now)||!payShown(now))return '';
   const ws=addD(now,-7*(1+payOff)),fmt=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});let owed=0,paid=0;
   const items=[...data.members].sort((a,b)=>earns(b)-earns(a)).map(m=>{const e=earned(m,ws),p=(data.paid||{})[payKey(ws,m.id)],nm=`${m.emoji} ${esc(m.name)} · ⭐ ${p?p.st:e.st}`;
     if(p){paid++;return `<button class="btn pi paid" style="--c:${m.color}" data-f data-k="pay-${m.id}" data-act="pay" data-id="${m.id}" data-ws="${dkey(ws)}">${nm} · <b>${money(p.amt)}</b><small>✅ Paid ${fmt(new Date(p.at+'T12:00'))}</small></button>`}
@@ -685,12 +706,21 @@ function tabStep(dir){const row=[...document.querySelectorAll('#tabs .tab')],i=r
 /* each family signs in with its own private link (its Google script + key); nothing of anyone's shows until then */
 const locked=()=>!store()&&!cfg.demo;
 if(hadLocal&&!cfg.backend&&!cfg.useGoogle&&cfg.demo==null)cfg.demo=true; /* a screen already used on its own keeps working */
-function renderLogin(M){M.innerHTML=`<div class="login"><div class="lcard"><h2>🏠 Family Planner</h2><p>Sign in with your family’s private link to see your calendar, chores and meals.</p>
-  <label>Your family link<input id="lgu" data-f data-k="lgu" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"></label>
-  <div class="chips"><button class="btn pri" data-f data-k="lgo" data-act="login">Sign in</button><button class="btn" data-f data-k="ldemo" data-act="demo">Try it with sample data</button></div>
+function renderLogin(M){const typed=['#lgc','#lgu'].map(q=>[q,($(q)||{}).value||'']);
+  M.innerHTML=`<div class="login"><div class="lcard"><h2>🏠 Family Planner</h2><p>Sign in to see your calendar, chores and meals.</p>
+  ${FAMILY_SCRIPT?`<label>Sign-in code<input id="lgc" class="code" data-f data-k="lgc" placeholder="ABCD-2345" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <div class="chips"><button class="btn pri" data-f data-k="lgcgo" data-act="loginCode">Sign in with code</button></div>
+  <p class="hint">To get a code, open the planner on a phone that’s signed in: ⚙ → 📨 Invite family → 🔢 Get a code.</p>`:''}
+  <label>${FAMILY_SCRIPT?'Or paste your family link':'Your family link'}<input id="lgu" data-f data-k="lgu" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"></label>
+  <div class="chips"><button class="btn${FAMILY_SCRIPT?'':' pri'}" data-f data-k="lgo" data-act="login">${FAMILY_SCRIPT?'Sign in with link':'Sign in'}</button><button class="btn" data-f data-k="ldemo" data-act="demo">Try it with sample data</button></div>
   <div class="lpair"><div id="lqr"></div><div><b>📱 Or sign in with your phone</b><p>Scan this with a phone that already has your planner open, then tap “Sign this screen in”. No typing on the TV.</p><p class="hint" id="lpst"></p></div></div>
-  <div class="lnew"><div><b>🆕 New family?</b><p>Set up your own planner in about 10 minutes on a computer: <a href="setup.html">setup.html</a></p></div><div id="lsq"></div></div></div></div>`;pairListen();
+  <div class="lnew"><div><b>🆕 New family?</b><p>Set up your own planner in about 10 minutes on a computer: <a href="setup.html">setup.html</a></p></div><div id="lsq"></div></div></div></div>`;typed.forEach(([q,v])=>{const i=$(q);if(i&&v)i.value=v});pairListen();
   try{const q=qrcode(0,'L');q.addData(location.origin+location.pathname.replace(/[^/]*$/,'')+'setup.html');q.make();$('#lsq').innerHTML=q.createSvgTag({cellSize:3,margin:6})}catch(e){}}
+/* sign in with a typed code: a signed-in phone gets a one-time code from the family's Google script, and this screen swaps it for the key there.
+   Only Google is involved, so it works where the ntfy.sh relay below is blocked. */
+const codesOn=()=>!!FAMILY_SCRIPT&&(cfg.backend||'').startsWith(FAMILY_SCRIPT+'?');
+let invCode=null;
+function signIn(u){cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(()=>{weather();pullEvents()})}
 /* phone-to-TV sign in: the TV shows a one-time code; a signed-in phone sends the family link to it over a private ntfy channel */
 let pairTopic='',pairES=null;
 function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
@@ -698,11 +728,11 @@ function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomV
   if(pairES)return;try{pairES=new EventSource(RELAY+pairTopic+'/sse');pairES.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(!m.startsWith('l:'))return;const u=m.slice(2).trim();
     if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)||!locked())return;
     pairES.close();pairES=null;pairTopic='';
-    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();toast('📱 Signed in from your phone');pull().then(()=>{weather();pullEvents()})}catch(x){}}}catch(e){}}
+    signIn(u);toast('📱 Signed in from your phone')}catch(x){}}}catch(e){}}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
   document.body.classList.toggle('locked',locked());nowNext();
-  if(locked()){renderLogin($('#main'));$('#wxs').hidden=true;const f=document.querySelector('#lgu');if(f&&!TOUCH&&document.activeElement!==f)f.focus();return}
+  if(locked()){renderLogin($('#main'));$('#wxs').hidden=true;const f=$(`.login [data-k="${fk}"]`)||$('#lgc')||$('#lgu');if(f&&(!TOUCH||fk)&&document.activeElement!==f)f.focus();return}
   try{rSoon()}catch(e){}
   tabs();$('#wxs').hidden=view!=='today'||!$('#wxs').innerHTML;
   const t=new Date(),M=$('#main');
@@ -733,7 +763,7 @@ function render(){
       <span class="who">${people.map(p=>`<button class="pchip${hid.includes(p.id)?'':' on'}" style="--c:${p.color}" data-f data-k="pc-${p.id}" data-act="hideWho" data-m="${p.id}"><span class="box">${hid.includes(p.id)?'':'✓'}</span>${p.emoji} ${esc(p.name)}</button>`).join('')}</span></div>
     <div class="wk2">
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
-        return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
+        return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" data-act="evOpen" data-ev="${events.indexOf(x.e)}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
         return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">${busyE()?'⏳ Loading…':'Free'}</div>`}</div></div>`}).join('')}</div>
     </div>`;
@@ -753,7 +783,7 @@ function render(){
     ${payHtml(ws)}
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}"><span class="dl">${DN[d.getDay()]}</span> ${d.getDate()}</th>`).join('')}</tr>
     ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${eachDoes(c)||together(c)?peopleOf(c).map(x=>who(x).emoji+' '+esc(who(x).name)).join(' + '):m.emoji+' '+esc(m.name)} · ${c.pts||1}⭐${together(c)?' shared':eachDoes(c)?' per person':''}${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${doneList(c,d).length?' on':''}${doneList(c,d).flat().length>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${needOf(c)>1&&doneList(c,d).length<needOf(c)&&(dueOn(c,d)||doneList(c,d).length)?`<small>${doneList(c,d).length}/${needOf(c)}</small>`:isSplit(c,d)?'<small>split</small>':''}</button></td>`).join('')}</tr>`).join('')}
-    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button></div>`;
+    </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>${payAny(ws)&&(payOpen||!payShown(ws))?` <button class="btn" data-f data-k="paypast" data-act="payPast">💵 ${payOpen?'Hide past pay':'Past pay'}</button>`:''}</div>`;
     {const s=M.querySelector('.score');if(s)M.style.setProperty('--sh',(s.offsetHeight-10)+'px')}
   }
   else if(view==='tasks'){
@@ -798,7 +828,8 @@ function renderSettings(M){
   <div class="card"><h3>Family members</h3>${data.members.map(m=>`<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}</span><button class="btn" data-f data-k="em-${m.id}" data-act="editMember" data-id="${m.id}">Edit</button></div>`).join('')}
     <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
   ${cfg.backend?`<div class="card"><h3>Invite family</h3><div class="inv"><div id="invqr"></div><div><p>Get the planner on someone’s phone: they scan this code with their camera, or press <b>📤 Send invite</b> on your phone to text or email them the link. It opens the planner already signed in. On their phone they can choose “Add to Home screen” to keep it like an app.</p>
-    <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button></div>
+    <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button>${codesOn()?'<button class="btn" data-f data-k="invn" data-act="inviteCode">🔢 Get a code</button>':''}</div>
+    ${codesOn()&&invCode&&invCode.until>Date.now()?`<p>Type this on the other screen’s sign-in page. It works once, until ${hm(new Date(invCode.until))}.</p><p class="bigcode">${esc(invCode.c)}</p>`:''}
     <p class="hint">🔒 The link is your family’s key: anyone who has it can see and change the planner. Only send it to family. To cut everyone off, change the KEY in your Google script and sign each screen in again.</p></div></div></div>`:''}
   <div class="card"><h3>Google Calendar and sync</h3>
     ${gOn()?`<p>${gValid()?'Signed in with Google.':'Signed in with Google, but the sign-in needs renewing. Press Sign in again.'} Calendar events come from your Google Calendar, and chores, to dos and notes are kept in your Google Drive, so every screen signed in to the same Google account shares them.</p>
@@ -978,10 +1009,15 @@ const ACT={
     choreDay(c,day)},
   pay(b){const m=mem(b.dataset.id),ws=new Date(b.dataset.ws+'T00:00'),k=payKey(ws,b.dataset.id),P=data.paid||(data.paid={});if(!m)return;
     if(P[k]){delete P[k];change();toast(`${m.name} marked as not paid`);return}
-    const e=earned(m,ws);if(!(e.amt>0))return;P[k]={amt:e.amt,st:e.st,at:dkey(new Date())};change();toast(`✅ ${m.name} paid ${money(e.amt)}`)},
+    const e=earned(m,ws);if(!(e.amt>0))return;P[k]={amt:e.amt,st:e.st,at:dkey(new Date())};
+    /* last one paid: the row closes, and the focus goes to the tab, where a second OK press changes nothing */
+    const done=!payOff&&!payDue(ws);if(done)payOpen=false;change();
+    if(done){if(!TOUCH){const t=$('.tab.on');t&&t.focus()}toast(`✅ Everyone is paid for last week. To undo, use 💵 Past pay under the chart.`)}else toast(`✅ ${m.name} paid ${money(e.amt)}`)},
+  payPast(){payOpen=!payOpen;payOff=0;render();const f=payOpen?$('.pay [data-f]'):$('[data-k="paypast"]');if(f){if(!TOUCH)f.focus();f.scrollIntoView({block:'center'})}},
   payWeek(b){payOff=Math.max(0,payOff+ +b.dataset.d);render();if(!TOUCH){const f=$(`[data-k="${b.dataset.k}"]`)||$('.pay .pg');f&&f.focus()}},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
+  evOpen(b){const e=events[+b.dataset.ev];if(e)evOpen(e,b.dataset.k)},
   addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'grocery',l:'🛒 Grocery item'},{v:'person',l:'🙂 Person'}]}],
     v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else if(v.kind==='grocery'){if(!cfg.backend){toast('Connect the Google script first');return}if(view!=='shop')go('shop');ACT.grocAdd()}else ACT.addTask({dataset:{m:''}})},0)})},
   go(b){go(b.dataset.v)},
@@ -996,7 +1032,18 @@ const ACT={
   camShow(){camsOpen()},
   gearMenu(){gearMenu()},
   login(){const u=($('#lgu').value||'').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)){toast('Paste the whole link, ending in ?k=…');return}
-    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(()=>{weather();pullEvents()})},
+    signIn(u)},
+  async loginCode(b){const c=($('#lgc').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){toast('The code has 8 letters and numbers, like ABCD-2345');return}
+    if(b.disabled)return;b.disabled=true;b.textContent='Signing in…';
+    try{const j=await (await fetch(FAMILY_SCRIPT+'?a=code&code='+c)).json();
+      if(j.k){signIn(FAMILY_SCRIPT+'?k='+encodeURIComponent(j.k));toast('✅ Signed in');return}
+      toast(j.error==='too many tries'?'Too many wrong codes. Wait 10 minutes and try again.':j.error==='wrong code'?'That code is wrong or has run out. Get a new one on your phone.':'Codes aren’t turned on in your Google script yet. Use the family link.')}
+    catch(e){toast('Can’t reach Google from this screen. Its network may block script.google.com.')}
+    b=$('[data-k="lgcgo"]');if(b){b.disabled=false;b.textContent='Sign in with code'}},
+  async inviteCode(b){b.disabled=true;b.textContent='Getting a code…';
+    try{const j=await S.get('code_new');invCode={c:j.code,until:Date.now()+j.mins*60e3}}
+    catch(e){toast(e.message==='unknown action'?'Your Google script needs its update first':'Couldn’t get a code. Check this phone’s internet.')}
+    render();const f=$('[data-k="invn"]');if(f)f.focus()},
   demo(){cfg.demo=true;saveLocal();data=sample();render();weather()},
   signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
     cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();$('#wx').innerHTML='';$('#wxs').innerHTML='';render()},
@@ -1486,7 +1533,7 @@ function mergeReport(ok,bad,saved){
 Object.assign(ACT,{mealsToList(){mealsToList(mealsToBuy(7))},mergeDups(){mergeDups()}});
 function browseRecipes(){pickRecipe(x=>showRecipe(x.id,[{label:'📅 Plan it',fn:()=>planRecipe(x)}]))}
 Object.assign(ACT,{recipes(){browseRecipes()}});
-function go(v){setSec='';view=v;payOff=0;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
+function go(v){setSec='';view=v;payOff=0;payOpen=false;weekOff=0;dayOff=0;render();const t=document.querySelector(`[data-tab="${v}"]`)||(v==='settings'&&$('[data-k="tab-settings"]'));t&&t.focus()}
 
 /* ---------- remote control (d-pad spatial navigation) ---------- */
 function focusables(){const scope=$('#modal').hidden?document:$('#modal');return [...scope.querySelectorAll('[data-f]')].filter(el=>{if(el.disabled)return false;const r=el.getBoundingClientRect();return r.width&&r.height})}
@@ -1498,6 +1545,8 @@ function move(dir){
   const cur=document.activeElement,list=focusables();
   if(!cur||!list.includes(cur)){const el=list.find(x=>x.closest('#main'))||list[0];el&&el.focus();return}
   if(dir==='left'&&cur.closest('table.chart td.name'))return; /* the chore name is the left edge of its row */
+  /* header: Add new and the now/next event sit side by side */
+  const hn=dir==='right'&&cur.dataset.k==='additem'?'nxt':dir==='left'&&cur.dataset.k==='nxt'?'additem':'',he=hn&&list.find(x=>x.dataset.k===hn);if(he){he.focus();return}
   /* Chores: Down from the header stops at last week's pay row before the chart; Left/Right stay in that row */
   if(dir==='down'&&view==='chores'&&$('#modal').hidden&&!cur.closest('#main')){const h=cur.getBoundingClientRect().bottom,below=list.some(x=>!x.closest('#main')&&x.getBoundingClientRect().top>=h-2),f=!below&&$('.pay [data-f]');if(f){f.focus();return}}
   const pr=(dir==='left'||dir==='right')&&cur.closest('.pay');if(pr){const L=[...pr.querySelectorAll('[data-f]')],n=L[L.indexOf(cur)+(dir==='right'?1:-1)];if(n)n.focus();return}
@@ -1547,7 +1596,7 @@ document.addEventListener('keydown',e=>{
     if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){tabStep(dir);return}
     move(dir);return}
   if(!typing&&/^[1-9]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
-  if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
+  if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault();if(el.dataset.act==='evOpen'&&!e.repeat)el.click()}}
 });
 /* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
 /* two pages of 4, taking turns (DriveBC + BC Ferries still images, refreshed every 30 s) */
