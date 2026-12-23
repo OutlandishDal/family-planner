@@ -21,6 +21,8 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 
 Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on another tab.
 
+A loading screen shows until there is something to see: right away when this screen has the lists saved, otherwise after the first download from Google (12 seconds at most).
+
 ## Remote control
 
 Arrow keys move between items, OK ticks a chore or to do, Back closes a window and then returns to the tabs. On the tab row, Left/Right switch tabs. Number keys 1 to 6 jump straight to a tab. On the Tasks tab, ✎ edits a to do.
