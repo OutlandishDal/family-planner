@@ -73,6 +73,8 @@ A small Google Apps Script, running in your own Google account, reads your calen
 
 For both options: events are put in a person's column by calendar (⚙ > Whose calendar is whose), or by their name appearing in the event title, otherwise under Family. Calendar events refresh every 10 minutes and lists every minute.
 
+**Personal notes:** events whose title starts with *Reminder* are never shown (`PRIVATE_TITLE` in `Code.gs`; the planner page checks this as well).
+
 Keep the URL with the key private: anyone with it can read the calendar events and lists. To cut access, change `KEY` and deploy a new version.
 
 If you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New version, so the same URL keeps working.

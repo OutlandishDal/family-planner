@@ -41,10 +41,14 @@ header>.hr{grid-row:1/3;grid-column:5;margin:0}
 /* what's on now, or next, in the space between Add new and the QR */
 header>#nxt{grid-row:2;grid-column:4;justify-self:start;min-width:0;max-width:100%}
 .nxt{background:var(--panel);border:1px solid var(--line);border-left:.45rem solid var(--c);border-radius:1rem;padding:.45rem 1.1rem .5rem .9rem;line-height:1.3}
-.nxt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxt,.card2,.bar{cursor:pointer}.nxt:focus{outline:none}
 .nxt .nw{font-size:1.05rem;color:var(--mut)}.nxt .nw b{color:var(--acct);font-weight:750}.nxt.live .nw b{color:var(--ok)}
 .nxt .nt{font-size:1.5rem;font-weight:700}
+.nxt .nt.two{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
 .nxt .nl{font-size:1rem;color:var(--mut)}
+/* one event in full */
+.evd .et{font-size:2rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere;border-left:.45rem solid var(--c);padding-left:1rem}
+.evd .er{font-size:1.3rem;color:var(--mut);overflow-wrap:anywhere}
 /* weather strip (Today): next 24 hours of rain like the Snowglass snow chart, then the next days */
 #wxs{display:flex;gap:1rem;padding:0 2rem .6rem;align-items:stretch}
 .hrs{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.5rem .8rem .35rem;display:flex;flex-direction:column}
@@ -366,7 +370,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
   <div class="clk"><div id="clock">--:--</div><div id="date"></div><div id="sync"></div></div>
   <div id="wx" hidden></div>
   <button class="btn addi" data-f data-k="additem" data-act="addItem"><b>＋ Add new</b><small>chore · to do · meal · note</small></button>
-  <div id="nxt" class="nxt" hidden></div>
+  <div id="nxt" class="nxt" data-f data-k="nxt" data-act="evOpen" role="button" tabindex="-1" hidden></div>
   <a class="btn tvr" id="tvr" hidden>🎮 TV remote</a>
   <nav id="tabs"></nav>
   <div class="hr"><div id="hqr"></div></div>
@@ -498,7 +502,7 @@ const G={
     const lists=await Promise.all(cals.map(c=>gFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=500&timeMin=${encodeURIComponent(t0)}&timeMax=${encodeURIComponent(t1)}`).then(r=>r.json()).catch(()=>({items:[]}))));
     const name=c=>c.summaryOverride||c.summary;
     const at=x=>x.dateTime?new Date(x.dateTime).toISOString():new Date(x.date+'T00:00').toISOString();
-    const ev=[];lists.forEach((l,i)=>(l.items||[]).forEach(e=>{if(e.status==='cancelled'||!e.start)return;ev.push({title:e.summary||'(busy)',start:at(e.start),end:at(e.end||e.start),allDay:!!e.start.date,cal:name(cals[i]),loc:e.location||''})}));
+    const ev=[];lists.forEach((l,i)=>(l.items||[]).forEach(e=>{if(e.status==='cancelled'||!e.start||e.visibility==='private'||e.visibility==='confidential'||PRIVATE_EV.test((e.summary||'')+' '+(e.description||'')))return;ev.push({title:e.summary||'(busy)',start:at(e.start),end:at(e.end||e.start),allDay:!!e.start.date,cal:name(cals[i]),loc:e.location||''})}));
     return {calendars:cals.map(name),events:ev}}
 };
 /* ---------- Apps Script connection (alternative to sign-in) ---------- */
@@ -534,8 +538,11 @@ async function pull(){
 function snapMid(x){const d=new Date(x);d.setHours(d.getHours()+12,0,0,0);d.setHours(0);return d.toISOString()}
 function fixAllDay(e){if(e.allDay){e.start=snapMid(e.start);e.end=snapMid(e.end)}return e}
 /* events: the next few weeks are kept fresh; browsing further (e.g. February) fetches that stretch when you get there */
+/* private notes never show on any screen. The Google script already leaves them out; this also covers Google sign-in and a script that hasn't been updated.
+   Keep it in step with hidden_() in google/Code.gs */
+const PRIVATE_EV=/^[^a-z0-9]*reminders?\b|#private|#hide|🔒/i;
 let baseEv=[],baseFrom=0,baseTo=0,extra={},oldScript=false;
-function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
+function mergeEv(){const seen=new Set();events=[];[baseEv,...Object.values(extra)].forEach(l=>(l||[]).forEach(e=>{if(PRIVATE_EV.test(e.title||''))return;const k=e.cal+'|'+e.start+'|'+e.title;if(!seen.has(k)){seen.add(k);events.push(e)}}))}
 function ensureRange(ws){const st=store();if(!st||!baseTo)return;const a=+addD(ws,-1),b=+addD(ws,8);if(a>=baseFrom&&b<=baseTo)return;
   const f=addD(ws,-7),k=dkey(f);if(Object.keys(extra).some(x=>{const s0=+new Date(x+'T00:00');return a>=s0&&b<=s0+28*DAY}))return;
   extra[k]=null;st.events(f,28).then(j=>{const ev=(j.events||[]).map(fixAllDay);
@@ -578,21 +585,28 @@ function evTime(e,d){if(e.allDay)return 'All day';const s=new Date(e.start);retu
 function multiDay(e){const s=+new Date(e.start),en=+new Date(e.end);return e.allDay?en-s>DAY+36e5:(en-s>=DAY||(+sod(new Date(en-1))>+sod(new Date(s))&&new Date(en).getHours()>=6))}
 const shown=e=>!(cfg.hide||[]).includes(evWho(e));
 function card(e,d,k){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
-  return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}" tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
+  return `<div class="card2${past?' past':''}" style="--c:${w.color}" data-f data-k="${k}" data-act="evOpen" data-ev="${events.indexOf(e)}" tabindex="-1"><div class="top"><span class="t">${evTime(e,d)}</span><span class="badge">${esc(w.name)}</span></div><div class="ttl">${esc(e.title)}</div>${e.loc?`<div class="loc">${esc(e.loc)}</div>`:''}</div>`}
 /* header: the event on now, else the next one. All-day and multi-day events and meals are left out.
    With several on at once, the one that started last shows; the same event on two calendars counts once. */
 function nowNext(){
   const el=$('#nxt'),now=Date.now(),seen=new Set();
   const L=locked()?[]:events.filter(e=>{const k=e.title+'|'+(+new Date(e.start));if(e.allDay||multiDay(e)||isMeal(e)||new Date(e.end)<=now||seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>new Date(a.start)-new Date(b.start));
   const on=L.filter(e=>new Date(e.start)<=now),e=on.length?on[on.length-1]:L[0];
-  el.hidden=!e;if(!e)return;
+  el.hidden=!e;if(!e)return;el.dataset.ev=events.indexOf(e);
   const s=new Date(e.start),w=who(evWho(e)),more=(on.length?on.length:L.filter(x=>+new Date(x.start)===+s).length)-1;
   const days=Math.round((sod(s)-sod(new Date()))/DAY),min=Math.ceil((s-now)/6e4);
   const when=on.length?'until '+hm(new Date(e.end)):(days===0?'':days===1?'Tomorrow ':days<7?DNL[s.getDay()]+' ':DN[s.getDay()]+' '+s.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' ')+hm(s)+(min<60?` · in ${min} min`:'');
   el.classList.toggle('live',!!on.length);el.style.setProperty('--c',w.color);
-  const h=`<div class="nw"><b>${on.length?'Now':'Next'}</b> · ${when}${more>0?` · +${more} more`:''}</div><div class="nt">${w.id?w.emoji+' ':''}${esc(e.title)}</div>${e.loc?`<div class="nl">📍 ${esc(e.loc)}</div>`:''}`;
+  const h=`<div class="nw"><b>${on.length?'Now':'Next'}</b> · ${when}${more>0?` · +${more} more`:''}</div><div class="nt${e.loc?'':' two'}">${w.id?w.emoji+' ':''}${esc(e.title)}</div>${e.loc?`<div class="nl">📍 ${esc(e.loc)}</div>`:''}`;
   if(el._h!==h){el._h=h;el.innerHTML=h}
 }
+/* one event in full: long titles and places are cut short in the header and on the week's bars */
+function evOpen(e,k){const w=who(evWho(e)),s=new Date(e.start),en=new Date(e.end),M=$('#modal'),D=d=>d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),last=e.allDay?new Date(en-1):en,one=+sod(s)===+sod(last);
+  const when=e.allDay?(one||last<s?D(s):D(s)+' – '+D(last))+' · All day':one?`${D(s)} · ${hm(s)} – ${hm(en)}`:`${D(s)} ${hm(s)} – ${D(en)} ${hm(en)}`;
+  modalReturn=k||'';
+  M.innerHTML=`<form class="evd" style="--c:${w.color}"><div class="et">${esc(e.title)}</div><div class="er">🕒 ${when}</div>${e.loc?`<div class="er">📍 ${esc(e.loc)}</div>`:''}<div class="er">${w.emoji} ${esc(w.name)}</div><div class="mbtns"><button type="button" class="btn" data-f data-k="evd-close">Close</button></div></form>`;
+  M.hidden=false;M.querySelector('form').addEventListener('submit',x=>x.preventDefault());M.onclick=x=>{if(x.target===M)close()};
+  const b=M.querySelector('button');b.addEventListener('click',close);b.focus()}
 function evHtml(e,d,showWho){const w=who(evWho(e)),past=!e.allDay&&new Date(e.end)<new Date();
   return `<div class="tev${past?' past':''}" style="--c:${w.color}"><span class="tm">${evTime(e,d)}</span><span>${showWho&&w.id?w.emoji+' ':''}${esc(e.title)}</span></div>`}
 
@@ -742,7 +756,7 @@ function render(){
       <span class="who">${people.map(p=>`<button class="pchip${hid.includes(p.id)?'':' on'}" style="--c:${p.color}" data-f data-k="pc-${p.id}" data-act="hideWho" data-m="${p.id}"><span class="box">${hid.includes(p.id)?'':'✓'}</span>${p.emoji} ${esc(p.name)}</button>`).join('')}</span></div>
     <div class="wk2">
       ${bars.length?`<div class="bars" style="grid-template-rows:repeat(${lanes.length},auto)">${bars.map((x,i)=>{const w=who(evWho(x.e)),s0=new Date(x.e.start),cut=+s0<+ws,more=+new Date(x.e.end)>we;
-        return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
+        return `<div class="bar${cut?' cut':''}${more?' more':''}" style="--c:${w.color};grid-column:${x.a+1}/${x.b+2};grid-row:${x.l+1}" data-f data-k="bar-${i}" data-act="evOpen" data-ev="${events.indexOf(x.e)}" tabindex="-1"><span>${x.e.allDay?'':hm(s0)+' '}${esc(x.e.title)}</span><span class="badge">${esc(w.name)}</span></div>`}).join('')}</div>`:''}
       <div class="week">${[0,1,2,3,4,5,6].map(i=>{const d=addD(ws,i),evs=evOn(d).filter(e=>!multiDay(e)&&shown(e));
         return `<div class="day${dkey(d)===dkey(t)?' today':''}"><h3>${DN[d.getDay()]} <span>${d.getDate()}</span>${dkey(d)===dkey(t)?'<em>Today</em>':''}</h3>${dayWx(d)}${mealLines(d,true).length?`<div class="meal">${mealLines(d,true).map(x=>x.e+' '+esc(x.t)).join(' · ')}</div>`:''}<div class="list">${evs.map((e,j)=>card(e,d,'c-'+i+'-'+j)).join('')||`<div class="empty" data-f data-k="c-${i}-e" tabindex="-1">${busyE()?'⏳ Loading…':'Free'}</div>`}</div></div>`}).join('')}</div>
     </div>`;
@@ -958,6 +972,7 @@ const ACT={
   payWeek(b){payOff=Math.max(0,payOff+ +b.dataset.d);render();if(!TOUCH){const f=$(`[data-k="${b.dataset.k}"]`)||$('.pay .pg');f&&f.focus()}},
   task(b){const x=data.tasks.find(t=>t.id===b.dataset.id);if(!x)return;
     x.done=!x.done;x.doneAt=x.done?dkey(new Date()):'';change()},
+  evOpen(b){const e=events[+b.dataset.ev];if(e)evOpen(e,b.dataset.k)},
   addItem(){form('Add',[{name:'kind',type:'pick',label:'What would you like to add?',value:'task',options:[{v:'task',l:'✅ To do'},{v:'chore',l:'⭐ Chore'},{v:'note',l:'📝 Note'},{v:'meal',l:'🍽 Meal'},{v:'grocery',l:'🛒 Grocery item'},{v:'person',l:'🙂 Person'}]}],
     v=>{setTimeout(()=>{if(v.kind==='meal')go('meals');else if(v.kind==='chore')ACT.addChore();else if(v.kind==='note')ACT.addNote();else if(v.kind==='person')ACT.addMember();else if(v.kind==='grocery'){if(!cfg.backend){toast('Connect the Google script first');return}if(view!=='shop')go('shop');ACT.grocAdd()}else ACT.addTask({dataset:{m:''}})},0)})},
   go(b){go(b.dataset.v)},
@@ -1480,6 +1495,8 @@ function move(dir){
   const cur=document.activeElement,list=focusables();
   if(!cur||!list.includes(cur)){const el=list.find(x=>x.closest('#main'))||list[0];el&&el.focus();return}
   if(dir==='left'&&cur.closest('table.chart td.name'))return; /* the chore name is the left edge of its row */
+  /* header: Add new and the now/next event sit side by side */
+  const hn=dir==='right'&&cur.dataset.k==='additem'?'nxt':dir==='left'&&cur.dataset.k==='nxt'?'additem':'',he=hn&&list.find(x=>x.dataset.k===hn);if(he){he.focus();return}
   /* Chores: Down from the header stops at last week's pay row before the chart; Left/Right stay in that row */
   if(dir==='down'&&view==='chores'&&$('#modal').hidden&&!cur.closest('#main')){const h=cur.getBoundingClientRect().bottom,below=list.some(x=>!x.closest('#main')&&x.getBoundingClientRect().top>=h-2),f=!below&&$('.pay [data-f]');if(f){f.focus();return}}
   const pr=(dir==='left'||dir==='right')&&cur.closest('.pay');if(pr){const L=[...pr.querySelectorAll('[data-f]')],n=L[L.indexOf(cur)+(dir==='right'?1:-1)];if(n)n.focus();return}
@@ -1529,7 +1546,7 @@ document.addEventListener('keydown',e=>{
     if(document.activeElement.classList.contains('tab')&&(dir==='left'||dir==='right')){tabStep(dir);return}
     move(dir);return}
   if(!typing&&/^[1-9]$/.test(k)&&$('#modal').hidden){go(VIEWS[+k-1][0]);return}
-  if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault()}}
+  if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault();if(el.dataset.act==='evOpen'&&!e.repeat)el.click()}}
 });
 /* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
 /* two pages of 4, taking turns (DriveBC + BC Ferries still images, refreshed every 30 s) */
