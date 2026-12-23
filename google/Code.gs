@@ -188,11 +188,11 @@ const SCHOOL_FILE = 'family-planner-school.json';
 const SCHOOL_DAYS = 30;
 const SCHOOL_BATCH = 8; // emails per request to Claude; the planner asks again until none are left
 // Services many schools send through. Your own schools' addresses go in ⚙ on the planner.
-const SCHOOL_SENDERS = ['schoolmessengermail.com', 'schoolmessenger.com', 'schoolcashonline.com', 'managebac.com', 'classroom.google.com'];
+const SCHOOL_SENDERS = ['myeducation.gov.bc.ca', 'schoolmessengermail.com', 'schoolmessenger.com', 'schoolcashonline.com', 'managebac.com', 'classroom.google.com'];
 // Learning plans, counselling and therapy, anywhere in the email (English and French). Health, behaviour and marks are left to
 // Claude, because words like "discipline" or "medical form" are also in ordinary school news.
 const SCHOOL_PRIVATE = /(^|[^a-zà-ÿ])(pap|pei|iep|learning plans?|plans? d['’](apprentissage|intervention)|individual education|counsell?(ors?|ing)|conseill[eè]re?s?|psycholog[a-zà-ÿ]*|psychoéducat[a-zà-ÿ]*|therap(y|ists?)|thérap[a-zà-ÿ]*|orthophon[a-zà-ÿ]*)(?![a-zà-ÿ])/i;
-const SCHOOL_PRIVATE_SUBJECT = /absen(ce|t)|safearrival|retard/i;
+const SCHOOL_PRIVATE_SUBJECT = /absen(ce|t)|safearrival|retard|attendance|assiduité|informal update|interim report|minimum grade|health visit/i;
 
 function school_() {
   const data = load_(), set = data.school || {}, members = data.members || [];
@@ -207,7 +207,7 @@ function school_() {
 
   // 1. the school emails of the last 30 days
   const since = Date.now() - SCHOOL_DAYS * 864e5, mail = [];
-  GmailApp.search('{' + senders.map(x => 'from:' + x).join(' ') + '} newer_than:' + SCHOOL_DAYS + 'd', 0, 80).forEach(th => th.getMessages().forEach(m => {
+  GmailApp.search('{' + senders.map(x => 'from:' + x).join(' ') + '} newer_than:' + SCHOOL_DAYS + 'd', 0, 150).forEach(th => th.getMessages().forEach(m => {
     if (+m.getDate() < since || !schoolSender_(m.getFrom(), senders)) return;
     mail.push(m);
   }));
@@ -253,6 +253,15 @@ function schoolSender_(from, senders) {
   const a = ((from.match(/<([^>]+)>\s*$/) || [])[1] || from).trim().toLowerCase(), dom = a.split('@')[1] || '';
   return senders.some(s => s.indexOf('@') > 0 ? a === s : dom === s || dom.slice(-s.length - 1) === '.' + s);
 }
+/* MyEducation BC leaves HTML codes in its plain text ("conseill&egrave;re"), which would slip past SCHOOL_PRIVATE */
+function schoolText_(s) {
+  const marks = { acute: '\u0301', grave: '\u0300', circ: '\u0302', uml: '\u0308', cedil: '\u0327', tilde: '\u0303' };
+  const other = { nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', laquo: '«', raquo: '»', ndash: '–', mdash: '—', hellip: '…',
+    bull: '•', deg: '°', euro: '€', oelig: 'œ', OElig: 'Œ', quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' };
+  return s.replace(/&([a-z])(acute|grave|circ|uml|cedil|tilde);/gi, (all, c, m) => marks[m] ? (c + marks[m]).normalize('NFC') : all)
+    .replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, (all, n) => { const c = /^x/i.test(n) ? parseInt(n.slice(1), 16) : +n; return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : all; })
+    .replace(/&([a-z]+);/gi, (all, n) => other[n] || all);
+}
 function schoolPrivate_(subject, body) {
   const s = subject.toLowerCase();
   return SCHOOL_PRIVATE_SUBJECT.test(s) || SCHOOL_PRIVATE.test(subject) || SCHOOL_PRIVATE.test(body) || PRIVATE_WORDS.some(w => {
@@ -272,10 +281,12 @@ function schoolRead_(list, keep) {
   const batch = [];
   for (let i = 0; i < list.length && batch.length < SCHOOL_BATCH; i++) {
     const m = list[i], subject = m.getSubject() || '', from = m.getFrom();
-    const body = (m.getPlainBody() || '').replace(/\r/g, '').replace(/<?https?:\/\/[^\s>)]+>?/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+    const body = schoolText_(m.getPlainBody() || '').replace(/\r/g, '').replace(/<?https?:\/\/[^\s>)]+>?/g, '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+    // MyEducation BC sends for every school from one address, and puts the staff member's own school address in To
+    const viaMyEd = schoolSender_(from, ['myeducation.gov.bc.ca']);
     if (schoolPrivate_(subject, body)) { keep[m.getId()] = { hide: 1 }; continue; }
     batch.push({ id: m.getId(), from: from.replace(/<.*>/, '').replace(/"/g, '').trim() || from, subject: subject, body: body.slice(0, 6000),
-      sent: Utilities.formatDate(m.getDate(), Session.getScriptTimeZone(), 'EEEE yyyy-MM-dd'), hay: [from, subject, body.slice(0, 3000)].join('\n') });
+      sent: Utilities.formatDate(m.getDate(), Session.getScriptTimeZone(), 'EEEE yyyy-MM-dd'), hay: [from, viaMyEd ? m.getTo() : '', subject, body.slice(0, 3000)].join('\n') });
   }
   if (!batch.length) return;
   let out;
@@ -304,7 +315,8 @@ function schoolClaude_(batch) {
     'For each email give:\n' +
     '- n: its number\n' +
     '- private: true if it should not be on a screen that children and visitors see: anything about one student\'s health, learning support, counselling, ' +
-    'behaviour, marks or attendance, a family\'s money problems, a death or another upsetting matter. General news, events, fees and lunch orders are not private.\n' +
+    'behaviour, marks or attendance, a family\'s money problems, a death or another upsetting matter. ' +
+    'A teacher\'s note on how a child is doing in a class is private. General news, events, fees, lunch orders and a notice to all families that report cards are ready are not private.\n' +
     '- title: up to 8 words\n' +
     '- summary: 1 or 2 short sentences with what a parent needs to know (dates, times, places, costs). If the details are only in an attachment or a link, say so.\n' +
     '- todo: what the parent or child has to do, in a few words, or "" if nothing\n' +
