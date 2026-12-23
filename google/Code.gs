@@ -25,10 +25,12 @@ const PRIVATE_WORDS = ['surprise', 'secret', 'private', 'confidential', 'gift', 
 const HIDE_PRIVATE_VISIBILITY = true;
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.a === 'code') return json_(codeUse_(e.parameter.code)); // the one request that needs no key. (Google rejects a parameter named "c".)
   if (!ok_(e)) return json_({ error: 'bad key' });
   const a = e.parameter.a || 'load';
   if (a === 'events') return json_(events_(Math.min(+e.parameter.days || 14, 60), e.parameter.from));
   if (a === 'load') return json_(load_());
+  if (a === 'code_new') return json_(codeNew_());
   if (a === 'teamsnap') return json_(teamsnap_(Math.min(+e.parameter.days || 21, 60)));
   if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
@@ -49,6 +51,31 @@ function doPost(e) {
 }
 
 function ok_(e) { return KEY && KEY !== 'change-me-to-a-long-random-word' && e && e.parameter && e.parameter.k === KEY; }
+
+/* ---------- sign-in codes: a signed-in phone asks for one (code_new), and a new screen swaps it for the key (code) ----------
+ * A code works once, for CODE_MINS minutes. After CODE_TRIES wrong codes in that time, every code is refused until the time is up. */
+const CODE_MINS = 10, CODE_TRIES = 20;
+function codeNew_() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 characters, without I, O, 0 and 1
+  // the first 8 hex digits of a UUID are fully random
+  const hex = Utilities.getUuid().slice(0, 8) + Utilities.getUuid().slice(0, 8);
+  let c = '';
+  for (let i = 0; i < 16; i += 2) c += abc[parseInt(hex.substr(i, 2), 16) % 32];
+  CacheService.getScriptCache().put('signin_' + c, '1', CODE_MINS * 60);
+  return { code: c.slice(0, 4) + '-' + c.slice(4), mins: CODE_MINS };
+}
+function codeUse_(raw) {
+  const c = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const wrong = +cache.get('signin_wrong') || 0;
+    if (wrong >= CODE_TRIES) return { error: 'too many tries' };
+    if (c.length !== 8 || !cache.get('signin_' + c)) { cache.put('signin_wrong', String(wrong + 1), CODE_MINS * 60); return { error: 'wrong code' }; }
+    cache.remove('signin_' + c);
+    return { k: KEY };
+  } finally { lock.releaseLock(); }
+}
 
 function file_() {
   const it = DriveApp.getFilesByName(FILE_NAME);

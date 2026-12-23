@@ -251,11 +251,12 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .gi:focus,.gi:hover{border-color:var(--focus);background:rgba(92,196,255,.12);outline:none}
 .sethd{grid-column:1/-1}
 body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #sync{display:none!important}
-.login{display:grid;place-items:center;min-height:60vh}.lcard{background:var(--panel);border:1px solid var(--line);border-radius:1.3rem;padding:1.6rem 1.8rem;width:min(44rem,94vw);display:grid;gap:.9rem}
+.login{display:grid;place-items:center;min-height:60vh}.lcard{background:var(--panel);border:1px solid var(--line);border-radius:1.3rem;padding:1.6rem 1.8rem;width:min(44rem,94vw);display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem}.lcard input{min-width:0;width:100%}@media (max-width:520px){.lpair{flex-direction:column;align-items:flex-start}}
 .lcard h2{margin:0;font-size:2rem}.lcard p{margin:0;color:var(--mut);font-size:1.15rem}.lcard label{display:grid;gap:.3rem;color:var(--mut)}
 .lnew{display:flex;gap:1rem;align-items:center;justify-content:space-between}.lnew p{margin:.2rem 0 0}.lnew a{color:var(--acct);font-weight:650}#lsq{background:#fff;border-radius:.4rem;line-height:0;flex:none}#lsq svg{width:6.5rem;height:6.5rem;display:block}
 .lpair{display:flex;gap:1.2rem;align-items:center;background:var(--panel2);border-radius:1rem;padding:.9rem}.lpair p{margin:.3rem 0 0}
 #lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
+.lcard input.code{font-size:1.8rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.lcard input.code::placeholder{opacity:.4}.inv p.bigcode{font-size:2.6rem;font-weight:800;letter-spacing:.1em;color:var(--txt);margin:.3rem 0;white-space:nowrap}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
 .trip .twxs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
 .twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
@@ -376,6 +377,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <script src="js/qrcode.js"></script>
+<script src="js/site.js"></script>
 <script>
 (function(){
 'use strict';
@@ -683,12 +685,21 @@ function tabStep(dir){const row=[...document.querySelectorAll('#tabs .tab')],i=r
 /* each family signs in with its own private link (its Google script + key); nothing of anyone's shows until then */
 const locked=()=>!store()&&!cfg.demo;
 if(hadLocal&&!cfg.backend&&!cfg.useGoogle&&cfg.demo==null)cfg.demo=true; /* a screen already used on its own keeps working */
-function renderLogin(M){M.innerHTML=`<div class="login"><div class="lcard"><h2>🏠 Family Planner</h2><p>Sign in with your family’s private link to see your calendar, chores and meals.</p>
-  <label>Your family link<input id="lgu" data-f data-k="lgu" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"></label>
-  <div class="chips"><button class="btn pri" data-f data-k="lgo" data-act="login">Sign in</button><button class="btn" data-f data-k="ldemo" data-act="demo">Try it with sample data</button></div>
+function renderLogin(M){const typed=['#lgc','#lgu'].map(q=>[q,($(q)||{}).value||'']);
+  M.innerHTML=`<div class="login"><div class="lcard"><h2>🏠 Family Planner</h2><p>Sign in to see your calendar, chores and meals.</p>
+  ${FAMILY_SCRIPT?`<label>Sign-in code<input id="lgc" class="code" data-f data-k="lgc" placeholder="ABCD-2345" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <div class="chips"><button class="btn pri" data-f data-k="lgcgo" data-act="loginCode">Sign in with code</button></div>
+  <p class="hint">To get a code, open the planner on a phone that’s signed in: ⚙ → 📨 Invite family → 🔢 Get a code.</p>`:''}
+  <label>${FAMILY_SCRIPT?'Or paste your family link':'Your family link'}<input id="lgu" data-f data-k="lgu" placeholder="https://script.google.com/macros/s/…/exec?k=…" autocomplete="off"></label>
+  <div class="chips"><button class="btn${FAMILY_SCRIPT?'':' pri'}" data-f data-k="lgo" data-act="login">${FAMILY_SCRIPT?'Sign in with link':'Sign in'}</button><button class="btn" data-f data-k="ldemo" data-act="demo">Try it with sample data</button></div>
   <div class="lpair"><div id="lqr"></div><div><b>📱 Or sign in with your phone</b><p>Scan this with a phone that already has your planner open, then tap “Sign this screen in”. No typing on the TV.</p><p class="hint" id="lpst"></p></div></div>
-  <div class="lnew"><div><b>🆕 New family?</b><p>Set up your own planner in about 10 minutes on a computer: <a href="setup.html">setup.html</a></p></div><div id="lsq"></div></div></div></div>`;pairListen();
+  <div class="lnew"><div><b>🆕 New family?</b><p>Set up your own planner in about 10 minutes on a computer: <a href="setup.html">setup.html</a></p></div><div id="lsq"></div></div></div></div>`;typed.forEach(([q,v])=>{const i=$(q);if(i&&v)i.value=v});pairListen();
   try{const q=qrcode(0,'L');q.addData(location.origin+location.pathname.replace(/[^/]*$/,'')+'setup.html');q.make();$('#lsq').innerHTML=q.createSvgTag({cellSize:3,margin:6})}catch(e){}}
+/* sign in with a typed code: a signed-in phone gets a one-time code from the family's Google script, and this screen swaps it for the key there.
+   Only Google is involved, so it works where the ntfy.sh relay below is blocked. */
+const codesOn=()=>!!FAMILY_SCRIPT&&(cfg.backend||'').startsWith(FAMILY_SCRIPT+'?');
+let invCode=null;
+function signIn(u){cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(()=>{weather();pullEvents()})}
 /* phone-to-TV sign in: the TV shows a one-time code; a signed-in phone sends the family link to it over a private ntfy channel */
 let pairTopic='',pairES=null;
 function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
@@ -696,11 +707,11 @@ function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomV
   if(pairES)return;try{pairES=new EventSource(RELAY+pairTopic+'/sse');pairES.onmessage=e=>{try{const m=JSON.parse(e.data).message||'';if(!m.startsWith('l:'))return;const u=m.slice(2).trim();
     if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)||!locked())return;
     pairES.close();pairES=null;pairTopic='';
-    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();toast('📱 Signed in from your phone');pull().then(()=>{weather();pullEvents()})}catch(x){}}}catch(e){}}
+    signIn(u);toast('📱 Signed in from your phone')}catch(x){}}}catch(e){}}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
   document.body.classList.toggle('locked',locked());nowNext();
-  if(locked()){renderLogin($('#main'));$('#wxs').hidden=true;const f=document.querySelector('#lgu');if(f&&!TOUCH&&document.activeElement!==f)f.focus();return}
+  if(locked()){renderLogin($('#main'));$('#wxs').hidden=true;const f=$(`.login [data-k="${fk}"]`)||$('#lgc')||$('#lgu');if(f&&(!TOUCH||fk)&&document.activeElement!==f)f.focus();return}
   try{rSoon()}catch(e){}
   tabs();$('#wxs').hidden=view!=='today'||!$('#wxs').innerHTML;
   const t=new Date(),M=$('#main');
@@ -795,7 +806,8 @@ function renderSettings(M){
   <div class="card"><h3>Family members</h3>${data.members.map(m=>`<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}</span><button class="btn" data-f data-k="em-${m.id}" data-act="editMember" data-id="${m.id}">Edit</button></div>`).join('')}
     <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
   ${cfg.backend?`<div class="card"><h3>Invite family</h3><div class="inv"><div id="invqr"></div><div><p>Get the planner on someone’s phone: they scan this code with their camera, or press <b>📤 Send invite</b> on your phone to text or email them the link. It opens the planner already signed in. On their phone they can choose “Add to Home screen” to keep it like an app.</p>
-    <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button></div>
+    <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button>${codesOn()?'<button class="btn" data-f data-k="invn" data-act="inviteCode">🔢 Get a code</button>':''}</div>
+    ${codesOn()&&invCode&&invCode.until>Date.now()?`<p>Type this on the other screen’s sign-in page. It works once, until ${hm(new Date(invCode.until))}.</p><p class="bigcode">${esc(invCode.c)}</p>`:''}
     <p class="hint">🔒 The link is your family’s key: anyone who has it can see and change the planner. Only send it to family. To cut everyone off, change the KEY in your Google script and sign each screen in again.</p></div></div></div>`:''}
   <div class="card"><h3>Google Calendar and sync</h3>
     ${gOn()?`<p>${gValid()?'Signed in with Google.':'Signed in with Google, but the sign-in needs renewing. Press Sign in again.'} Calendar events come from your Google Calendar, and chores, to dos and notes are kept in your Google Drive, so every screen signed in to the same Google account shares them.</p>
@@ -960,7 +972,18 @@ const ACT={
   camShow(){camsOpen()},
   gearMenu(){gearMenu()},
   login(){const u=($('#lgu').value||'').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)){toast('Paste the whole link, ending in ?k=…');return}
-    cfg.backend=u;cfg.demo=false;saveLocal();lastSync='';syncErr='';dataLoaded=false;evLoaded=false;render();pull().then(()=>{weather();pullEvents()})},
+    signIn(u)},
+  async loginCode(b){const c=($('#lgc').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){toast('The code has 8 letters and numbers, like ABCD-2345');return}
+    if(b.disabled)return;b.disabled=true;b.textContent='Signing in…';
+    try{const j=await (await fetch(FAMILY_SCRIPT+'?a=code&code='+c)).json();
+      if(j.k){signIn(FAMILY_SCRIPT+'?k='+encodeURIComponent(j.k));toast('✅ Signed in');return}
+      toast(j.error==='too many tries'?'Too many wrong codes. Wait 10 minutes and try again.':j.error==='wrong code'?'That code is wrong or has run out. Get a new one on your phone.':'Codes aren’t turned on in your Google script yet. Use the family link.')}
+    catch(e){toast('Can’t reach Google from this screen. Its network may block script.google.com.')}
+    b=$('[data-k="lgcgo"]');if(b){b.disabled=false;b.textContent='Sign in with code'}},
+  async inviteCode(b){b.disabled=true;b.textContent='Getting a code…';
+    try{const j=await S.get('code_new');invCode={c:j.code,until:Date.now()+j.mins*60e3}}
+    catch(e){toast(e.message==='unknown action'?'Your Google script needs its update first':'Couldn’t get a code. Check this phone’s internet.')}
+    render();const f=$('[data-k="invn"]');if(f)f.focus()},
   demo(){cfg.demo=true;saveLocal();data=sample();render();weather()},
   signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
     cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();$('#wx').innerHTML='';$('#wxs').innerHTML='';render()},
