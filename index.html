@@ -1765,7 +1765,7 @@ let TW={},wxSeq=0,wxT=0;   /* what each town shows, by name; the timer for the n
 const wxIcon=c=>WX[c]||'';
 const hh=x=>{const h=+x.slice(11,13);return (h%12||12)+(h<12?'a':'p')};
 function dayWx(d){const w=WXD[dkey(d)];if(!w)return '';return `<div class="dwx">${wxIcon(w.code)} ${w.hi}°/${w.lo}° <i>💧${w.pop!=null?w.pop+'%':''}${wet(w)}</i></div>`}
-const wet=w=>w.cm>=.5?' · ❄ '+w.cm+' cm':w.mm>=.2?' · '+w.mm+' mm':'';
+const wet=w=>w.cm>=.2?' · ❄ '+w.cm+' cm':w.mm>=.2?' · '+w.mm+' mm':'';
 async function weather(){if(locked())return;const seq=++wxSeq,l=places().filter(p=>p.lat!=null);
   const got=await Promise.all(l.map(p=>townWx(p).catch(()=>TW[p.name])));   /* a town that can't be reached keeps what it had */
   if(seq!==wxSeq)return;
@@ -1780,8 +1780,8 @@ async function townWx(p){
   const head=`<b>${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°C</b> · High ${t0.hi}° / Low ${t0.lo}°<br><span>🌅 ${hm24(d.sunrise[0])}</span> · <span>🌇 ${hm24(d.sunset[0])}</span> · <span style="color:var(--rain)">💧 ${t0.pop!=null?t0.pop+'%':''}${wet(t0)}</span><br><span>💨 ${Math.round(c.wind_speed_10m)} km/h${c.wind_gusts_10m>=40?', gusts '+Math.round(c.wind_gusts_10m):''}</span> · <span>Humidity ${c.relative_humidity_2m}%</span>`;
   const mm=r1(H.reduce((a,x)=>a+x.mm,0)),cm=r1(H.reduce((a,x)=>a+x.cm,0)),Y=v=>(58-v*.52).toFixed(1);
   /* 0.7 cm of snow is about 1 mm of water, so this is the part of it that falls as rain */
-  const rain=r1(Math.max(0,mm-cm/.7)),kind=cm<.5?'rain':rain>=1?'rain or snow':'snow';
-  const sum=cm>=.5?`about ${cm} cm of snow${rain>=1?' and '+rain+' mm of rain':''}`:mm?`about ${mm} mm expected`:'Dry for the next 24 hours';
+  const rain=r1(Math.max(0,mm-cm/.7)),kind=rain>=.5?(cm>=.5?'rain or snow':'rain'):cm||H.every(x=>x.temp<=0)?'snow':'rain';
+  const sum=kind!=='rain'&&cm?`about ${cm} cm of snow${rain>=.5?' and '+rain+' mm of rain':''}`:mm?`about ${mm} mm expected`:'Dry for the next 24 hours';
   let path='M0 60';H.forEach((x,i)=>{path+=` L${i*10} ${Y(x.pop)} L${i*10+10} ${Y(x.pop)}`});path+=` L${H.length*10} 60 Z`;
   const line=path.replace(/^M0 60 L/,'M').replace(/ L[\d.]+ 60 Z$/,'');
   const strip=`<div class="hrs"><div class="lg"><span>${esc(short(p))} · chance of ${kind} · next 24 hours</span><i>${sum}</i></div>
