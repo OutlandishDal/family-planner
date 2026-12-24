@@ -271,6 +271,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:var(--rain);font-weight:700}
 .tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
 .tevr{border-left:.3rem solid #ffb020;color:var(--txt)}
+.item.dis{opacity:.45}.item.dis .lbl{text-decoration:line-through}
 .tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tscols{height:auto;max-height:calc(100vh - 17rem)}.tscols .col{min-height:12rem}.tscols .body{overflow:auto}.tsmute{opacity:1;padding:.3rem .45rem}.mrow.muted .grow{opacity:.5}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}.tevr.maj{border-left-color:#ff6b6b}
 /* green box around New this week */
 .scnew{--gr:#2fae5f;border:.16rem solid var(--gr);background:color-mix(in srgb,var(--gr) 13%,transparent);border-radius:1rem;padding:.6rem .6rem .15rem;margin:.9rem 0 .5rem}.scnew .sec{margin:.1rem .2rem .5rem;color:color-mix(in srgb,var(--gr) 60%,var(--txt));font-weight:800}.scnew .item{border-color:color-mix(in srgb,var(--gr) 45%,var(--line))}
@@ -946,28 +947,34 @@ function tsTeamOf(x){if(x.team||x.kind==='club')return x.team;
 function tsWhoOf(x){if(x.kind==='club')return '';const t=tsTeamOf(x);if(t)return tsTeamWho(t);const h=nameHits(x.kid);return h.length===1?h[0].id:''}
 const tsAgo=x=>{const d=new Date(x.at),n=Math.round((+sod(new Date())-+sod(d))/DAY);return n===0?hm(d):n===1?'Yesterday':n<7?DN[d.getDay()]:d.toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 function tsItem(x,k){const [e,l]=TS_KIND[x.kind]||TS_KIND.other,w=who(tsWhoOf(x)),team=tsTeamOf(x);
-  return `<button class="item tsi k-${x.kind}" style="--c:${w.color}" data-f data-k="${k}" data-act="tsOpen" data-id="${esc(x.id)}"><span class="box">${e}</span><span class="lbl">${esc(x.title)}<small>${esc([team,x.from!==team&&x.from,tsAgo(x)].filter(Boolean).join(' · '))}</small></span></button>`}
+  return `<button class="item tsi k-${x.kind}${isDis(x.id)?' dis':''}" style="--c:${w.color}" data-f data-k="${k}" data-act="tsOpen" data-id="${esc(x.id)}"><span class="box">${e}</span><span class="lbl">${esc(x.title)}<small>${esc([team,x.from!==team&&x.from,tsAgo(x)].filter(Boolean).join(' · '))}</small></span></button>`}
 /* Today: the last 3 days of coach messages and changes in that person's column (association news only on the Team page) */
 function tsToday(pid){if(!cfg.backend||!ts.items.length)return '';const since=Date.now()-3*DAY;
-  const l=ts.items.filter(x=>+new Date(x.at)>since&&!tsMuted(x)&&!['club','remind','other'].includes(x.kind)&&tsWhoOf(x)===pid).slice(0,3);
+  const l=ts.items.filter(x=>+new Date(x.at)>since&&!tsMuted(x)&&!isDis(x.id)&&!['club','remind','other'].includes(x.kind)&&tsWhoOf(x)===pid).slice(0,3);
   return l.length?`<div class="sec">📣 TeamSnap</div>${l.map(x=>tsItem(x,'tsd-'+pid+'-'+x.id)).join('')}`:''}
 const tsMuted=x=>{const t=tsTeamOf(x);return !!t&&(data.tsMute||[]).includes(t)};
-const tsShown=x=>!tsMuted(x)&&(data.tsClub!==false||x.kind!=='club');
+/* dismissed team and school messages: kept in the family's file so every screen hides them; 👁 brings them back */
+const isDis=id=>!!(data.dismissed||{})[id];
+function dismiss(id,on){const d=data.dismissed||(data.dismissed={}),old=Date.now()-60*DAY;Object.keys(d).forEach(k=>{if(+new Date(d[k])<old)delete d[k]});
+  if(on)d[id]=new Date().toISOString();else delete d[id];change();close();toast(on?'Dismissed. 👁 at the top brings it back.':'Back on the list')}
+const disBtn=(page,n)=>n?`<button class="btn${cfg.showDis===page?' on':''}" data-f data-k="dis-${page}" data-act="showDis" data-p="${page}">👁 ${cfg.showDis===page?'Hide':'Show'} ${n} dismissed</button>`:'';
+const disShown=(page,x)=>!isDis(x.id)||cfg.showDis===page;
+const tsShown=x=>!tsMuted(x)&&(data.tsClub!==false||x.kind!=='club')&&disShown('team',x);
 /* one column per person who has team messages (like Week), newest first, each day's label inline */
 function renderTeam(M){loadTS();const list=ts.items.filter(tsShown);
   const people=[...data.members,FAMILY].map(p=>({p,l:list.filter(x=>tsWhoOf(x)===p.id)})).filter(c=>c.l.length);
   const grp=x=>{const n=Math.round((+sod(new Date())-+sod(new Date(x.at)))/DAY);return n===0?'Today':n===1?'Yesterday':n<7?'This week':'Earlier'};
   const colHtml=({p,l})=>{let last='';return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span>${esc(p.name)}<span class="st">${l.length}</span></h2><div class="body">${l.map(x=>{const g=grp(x),h=g!==last?`<div class="sec">${g}</div>`:'';last=g;return h+tsItem(x,'ts-'+x.id)}).join('')}</div></section>`};
   const muted=(data.tsMute||[]).length;
-  M.innerHTML=`<div class="tsp"><div class="wkbar"><b>📣 Team · last 30 days</b><button class="btn" data-f data-k="tsre" data-act="tsRefresh">🔄 Refresh</button>${cfg.backend?`<button class="btn" data-f data-k="tsset" data-act="tsSettings">⚙ Teams${muted?` · ${muted} muted`:''}</button>`:''}</div>
+  M.innerHTML=`<div class="tsp"><div class="wkbar"><b>📣 Team · last 30 days</b><button class="btn" data-f data-k="tsre" data-act="tsRefresh">🔄 Refresh</button>${disBtn('team',ts.items.filter(x=>isDis(x.id)).length)}${cfg.backend?`<button class="btn" data-f data-k="tsset" data-act="tsSettings">⚙ Teams${muted?` · ${muted} muted`:''}</button>`:''}</div>
     ${!cfg.backend?'<div class="emptyc">Connect your Google script in ⚙ to see TeamSnap messages.</div>':ts.err?`<div class="emptyc">⚠ ${esc(ts.err)}</div>`:!ts.at?LOADING:!people.length?'<div class="emptyc">✨ No team messages</div>':
       `<div class="cols tscols">${people.map(colHtml).join('')}</div>`}
     <p class="hint">TeamSnap emails (coach messages, new, changed and cancelled games, association news) plus other emails you give the Gmail label “Team” or “Team/team name”. TeamSnap’s team chat isn’t emailed, so it can’t show. Mute a team or pick whose team is whose in ⚙ → 📣 TeamSnap teams.</p></div>`}
 function tsShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
   const [e,l]=TS_KIND[x.kind]||TS_KIND.other,w=who(tsWhoOf(x)),M=$('#modal');
   M.innerHTML=`<form class="rv tsv"><h3>${e} ${esc(x.title)}</h3><div class="meta">${esc([l,tsTeamOf(x),x.from,new Date(x.at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · '))} · ${w.emoji} ${esc(w.name)}</div>
-    <div class="dir" tabindex="-1" data-f data-k="tsv-body">${esc(x.text||'')}</div><div class="mbtns"><button type="button" class="btn" data-f data-k="tsv-close">Close</button></div></form>`;
-  M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());f.querySelector('[data-k="tsv-close"]').addEventListener('click',close);f.querySelector('[data-k="tsv-close"]').focus()}
+    <div class="dir" tabindex="-1" data-f data-k="tsv-body">${esc(x.text||'')}</div><div class="mbtns"><button type="button" class="btn" data-f data-k="tsv-dis">${isDis(x.id)?'↩ Bring back':'🙈 Dismiss'}</button><button type="button" class="btn" data-f data-k="tsv-close">Close</button></div></form>`;
+  M.hidden=false;const f=M.querySelector('form');f.addEventListener('submit',ev=>ev.preventDefault());f.querySelector('[data-k="tsv-close"]').addEventListener('click',close);f.querySelector('[data-k="tsv-dis"]').addEventListener('click',()=>dismiss(x.id,!isDis(x.id)));f.querySelector('[data-k="tsv-close"]').focus()}
 /* ---------- School: summaries of the schools' emails, made by the Google script (school_ in Code.gs) ---------- */
 const sc={items:[],hidden:0,left:0,at:0,err:'',busy:false};
 const schoolSet=()=>({from:'',...(data.school||{}),kids:(data.school||{}).kids||{}});
@@ -994,19 +1001,19 @@ const scGroup=x=>{const d=scDay(x);return d?(d>=dkey(new Date())?'soon':'past'):
 let scAll={}; /* columns showing everything, by person id ('' = School news) */
 const scWhen=k=>{const [y,m,d]=k.split('-').map(Number),n=Math.round((+new Date(y,m-1,d)-+sod(new Date()))/DAY);return n===0?'today':n===1?'tomorrow':new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
 function scItem(x,k){const day=scDay(x);
-  return `<button class="item sci" data-f data-k="${k}" data-act="scOpen" data-id="${esc(x.id)}"><span class="lbl">${esc(x.title)}${day?`<small class="scd">${x.due===day?(scGroup(x)==='past'?'⏰ Was due':'⏰ Due'):'📅'} ${esc(scWhen(day))}</small>`:''}<small class="scs">${esc(x.summary)}</small>${x.todo?`<small class="sct">☑ ${esc(x.todo)}</small>`:''}<small>${esc([x.from,tsAgo(x)].filter(Boolean).join(' · '))}</small></span></button>`}
-function renderSchool(M){loadSchool();const kids=schoolKids(),ids=kids.map(m=>m.id);
+  return `<button class="item sci${isDis(x.id)?' dis':''}" data-f data-k="${k}" data-act="scOpen" data-id="${esc(x.id)}"><span class="lbl">${esc(x.title)}${day?`<small class="scd">${x.due===day?(scGroup(x)==='past'?'⏰ Was due':'⏰ Due'):'📅'} ${esc(scWhen(day))}</small>`:''}<small class="scs">${esc(x.summary)}</small>${x.todo?`<small class="sct">☑ ${esc(x.todo)}</small>`:''}<small>${esc([x.from,tsAgo(x)].filter(Boolean).join(' · '))}</small></span></button>`}
+function renderSchool(M){loadSchool();const kids=schoolKids(),ids=kids.map(m=>m.id),items=sc.items.filter(x=>disShown('school',x));
   const col=(p,l)=>{const g={soon:[],new:[],past:[]},all=!!scAll[p.id],id=p.id||'all';l.forEach(x=>g[scGroup(x)].push(x));
     g.soon.sort((a,b)=>scDay(a).localeCompare(scDay(b)));g.past.sort((a,b)=>(scDay(b)||dkey(new Date(b.at))).localeCompare(scDay(a)||dkey(new Date(a.at))));
     const sec=(t,a)=>a.length?`<div class="sec">${t}</div>${a.map(x=>scItem(x,'sc-'+id+'-'+x.id)).join('')}`:'';
     return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span><span class="scnm">${esc(p.name)}</span>${g.past.length?`<button class="btn sca${all?' on':''}" data-f data-k="sca-${id}" data-act="scAll" data-m="${p.id}" aria-pressed="${all}">${all?'✓ ':''}All ${l.length}</button>`:''}</h2><div class="body">${sec('Coming up',g.soon)}${g.new.length?`<div class="scnew">${sec('🆕 New this week',g.new)}</div>`:''}${g.soon.length+g.new.length?'':`<div class="empty">${sc.left?'⏳ Reading…':g.past.length?'Nothing coming up':'No school emails'}</div>`}${all?sec('Past',g.past):''}</div></section>`};
   const note=!cfg.backend?'Connect your Google script in ⚙ to see school emails.':sc.busy&&sc.items.length?'⏳ Checking for new emails…':sc.err?'⚠ '+esc(sc.err):sc.left?`⏳ Reading ${sc.left} more email${sc.left===1?'':'s'}…`:sc.at&&!schoolSet().from?'Add your schools’ email addresses in ⚙ → 🎒 School emails.':'';
-  M.innerHTML=`<div class="scp"><div class="wkbar"><b>🎒 School · last 30 days</b><button class="btn" data-f data-k="scre" data-act="scRefresh">🔄 Refresh</button>${note?`<span class="scn">${note}</span>`:sc.hidden?`<span class="scn">🔒 ${sc.hidden} private email${sc.hidden===1?'':'s'} left out</span>`:''}</div>
-    ${cfg.backend&&!sc.at&&!sc.items.length?LOADING:!cfg.backend?'':`<div class="cols">${kids.map(m=>col(m,sc.items.filter(x=>x.kids.includes(m.id)))).join('')}${col({id:'',name:'School news',emoji:'🏫',color:FAMILY.color},sc.items.filter(x=>!x.kids.some(k=>ids.includes(k))))}</div>`}</div>`}
+  M.innerHTML=`<div class="scp"><div class="wkbar"><b>🎒 School · last 30 days</b><button class="btn" data-f data-k="scre" data-act="scRefresh">🔄 Refresh</button>${disBtn('school',sc.items.filter(x=>isDis(x.id)).length)}${note?`<span class="scn">${note}</span>`:sc.hidden?`<span class="scn">🔒 ${sc.hidden} private email${sc.hidden===1?'':'s'} left out</span>`:''}</div>
+    ${cfg.backend&&!sc.at&&!sc.items.length?LOADING:!cfg.backend?'':`<div class="cols">${kids.map(m=>col(m,items.filter(x=>x.kids.includes(m.id)))).join('')}${col({id:'',name:'School news',emoji:'🏫',color:FAMILY.color},items.filter(x=>!x.kids.some(k=>ids.includes(k))))}</div>`}</div>`}
 function scShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';const M=$('#modal'),w=schoolKids().filter(m=>x.kids.includes(m.id));
   M.innerHTML=`<form class="rv tsv"><h3>🎒 ${esc(x.title)}</h3><div class="meta">${esc([x.from,new Date(x.at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · '))}${w.map(m=>` · ${m.emoji} ${esc(m.name)}`).join('')}</div>
-    <div class="dir" tabindex="-1">${esc([x.summary,x.date&&'📅 '+scWhen(x.date),x.todo&&'☑ '+x.todo+(x.due?' (due '+scWhen(x.due)+')':'')].filter(Boolean).join('\n\n'))}</div><p class="hint">This is a summary. The full email is in your Gmail.</p><div class="mbtns"><button type="button" class="btn" data-f data-k="scv-close">Close</button></div></form>`;
-  M.hidden=false;const f=M.querySelector('form'),b=f.querySelector('[data-k="scv-close"]');f.addEventListener('submit',ev=>ev.preventDefault());b.addEventListener('click',close);b.focus()}
+    <div class="dir" tabindex="-1">${esc([x.summary,x.date&&'📅 '+scWhen(x.date),x.todo&&'☑ '+x.todo+(x.due?' (due '+scWhen(x.due)+')':'')].filter(Boolean).join('\n\n'))}</div><p class="hint">This is a summary. The full email is in your Gmail.</p><div class="mbtns"><button type="button" class="btn" data-f data-k="scv-dis">${isDis(x.id)?'↩ Bring back':'🙈 Dismiss'}</button><button type="button" class="btn" data-f data-k="scv-close">Close</button></div></form>`;
+  M.hidden=false;const f=M.querySelector('form'),b=f.querySelector('[data-k="scv-close"]');f.addEventListener('submit',ev=>ev.preventDefault());b.addEventListener('click',close);f.querySelector('[data-k="scv-dis"]').addEventListener('click',()=>dismiss(x.id,!isDis(x.id)));b.focus()}
 /* a changed setting reaches the script with the next save, so ask again a little later */
 function schoolSave(f){const s=schoolSet();f(s);data.school=s;change();setTimeout(()=>loadSchool(true),6000)}
 /* ---------- modal forms ---------- */
@@ -1142,6 +1149,7 @@ const ACT={
   mapTeam(b){const t=tsTeams()[+b.dataset.i],tm=data.teamMap||(data.teamMap={});form('📣 '+t,[{name:'m',type:'pick',label:'Show this team’s messages for',value:tm[t]!=null?tm[t]:'auto',options:[{v:'auto',l:'Automatic'},...[...data.members,FAMILY].map(m=>({v:m.id,l:m.emoji+' '+m.name}))]}],v=>{if(v.m==='auto')delete tm[t];else tm[t]=v.m;change()})},
   tsOpen(b){tsShow(ts.items.find(x=>x.id===b.dataset.id))},
   scAll(b){const m=b.dataset.m;scAll[m]=!scAll[m];render()},
+  showDis(b){const p=b.dataset.p;cfg.showDis=cfg.showDis===p?null:p;saveLocal();render()},
   scOpen(b){scShow(sc.items.find(x=>x.id===b.dataset.id))},
   scRefresh(){sc.at=0;loadSchool(true);toast('Checking school emails…')},
   schoolFrom(){form('🎒 School addresses',[{name:'q',label:'The part after the @ in each school’s emails, or a whole address (comma separated)',value:schoolSet().from,ph:'e.g. myschool.ca, office@otherschool.ca'}],v=>schoolSave(s=>{s.from=v.q}))},
