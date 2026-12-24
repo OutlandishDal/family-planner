@@ -190,7 +190,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
 #cams img{width:100%;height:100%;object-fit:cover;display:block}
-#cams figcaption{position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.55);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
+#cams figcaption{color:#fff;position:absolute;left:.6rem;bottom:.6rem;background:rgba(0,0,0,.75);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
 #cams figcaption small{font-weight:400;opacity:.75;margin-left:.5rem}
 #cams .clk{position:absolute;right:.6rem;top:.6rem;background:rgba(0,0,0,.55);padding:.25rem .7rem;border-radius:.5rem;font-size:1.4rem;font-weight:700}
 #cams .cbar{position:absolute;left:50%;top:.6rem;transform:translateX(-50%);display:flex;gap:.5rem;align-items:center;background:rgba(0,0,0,.6);padding:.35rem;border-radius:999px}
@@ -270,18 +270,25 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
 .twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:var(--rain);font-weight:700}
 .tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
-.tevr{border-left:.3rem solid #ffb020;color:var(--txt)}
+@media (min-width:761px){.trip [data-f]{scroll-margin-top:13rem}}
+.trgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:.5rem}
+.tevr{display:flex;gap:.7rem;align-items:center;width:100%;min-width:0;text-align:left;font:inherit;font-size:1.1rem;cursor:pointer;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-left:.45rem solid #ffb020;border-radius:.7rem;padding:.45rem .8rem}
+.tevr .ti{flex:none;font-size:1.3rem}.tevr .tb{flex:1;min-width:0}.tevr b,.tevr small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tevr b{white-space:normal}.tevr small{font-size:1rem;opacity:.8}.tevr .tmore{flex:none;font-size:1.3rem;opacity:.7}
+.tevr.maj{background:#b3161f;border-color:#b3161f;color:#fff;padding:.65rem 1rem}.tevr.maj .ti{font-size:1.8rem}.tevr.maj b{font-size:1.35rem}.tevr.maj small{font-size:1.1rem;opacity:1;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.tevr.maj:focus{outline:.2rem solid #fff;outline-offset:-.35rem}
+.trd .tflag{justify-self:start;background:#b3161f;color:#fff;font-weight:750;border-radius:.5rem;padding:.2rem .7rem}.trd small{color:var(--mut)}.trd p{margin:0;font-size:1.35rem;line-height:1.45;overflow-wrap:anywhere}
 .item.dis{opacity:.45}.item.dis .lbl{text-decoration:line-through}
-.tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tscols{height:auto;max-height:calc(100vh - 17rem)}.tscols .col{min-height:12rem}.tscols .body{overflow:auto}.tsmute{opacity:1;padding:.3rem .45rem}.mrow.muted .grow{opacity:.5}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}.tevr.maj{border-left-color:#ff6b6b}
+.tsi .box{border:none;background:none;font-size:1.1rem}.tsi.k-deleted .lbl{color:var(--warn)}.tscols{height:auto;max-height:calc(100vh - 17rem)}.tscols .col{min-height:12rem}.tscols .body{overflow:auto}.tsmute{opacity:1;padding:.3rem .45rem}.mrow.muted .grow{opacity:.5}.tsp .tsl .item{margin-bottom:.45rem;background:var(--tint);border:1px solid var(--line);border-left:.3rem solid var(--c);border-radius:.8rem;padding:.55rem .8rem}.rv.tsv .dir{overflow:auto;min-height:0;max-height:60vh}
 /* green box around New this week */
 .scnew{--gr:#2fae5f;border:.16rem solid var(--gr);background:color-mix(in srgb,var(--gr) 13%,transparent);border-radius:1rem;padding:.6rem .6rem .15rem;margin:.9rem 0 .5rem}.scnew .sec{margin:.1rem .2rem .5rem;color:color-mix(in srgb,var(--gr) 60%,var(--txt));font-weight:800}.scnew .item{border-color:color-mix(in srgb,var(--gr) 45%,var(--line))}
 .scnm{min-width:0;overflow:hidden;text-overflow:ellipsis}.sca{margin-left:auto;flex:none;font-size:1rem;padding:.35rem .8rem;white-space:nowrap}.sca.on{border-color:var(--c)}
 .scp{display:flex;flex-direction:column;height:100%;min-height:0}.scp .cols{flex:1;min-height:0}.scn{color:var(--mut);font-size:1rem}.sci .lbl .scs{font-size:1rem;color:var(--txt);opacity:.85}.sci .lbl .scd,.sci .lbl .sct{font-size:1rem;color:var(--acct);font-weight:700}.mrow small{color:var(--mut)}
 .tcams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
-.tcams figure{margin:0;position:relative;border-radius:.7rem;overflow:hidden;background:#0b1119;aspect-ratio:4/3}
-.tcams img{width:100%;height:100%;object-fit:cover;display:block}.tcams figure.bad img{opacity:0}.tcams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
-.tcams figcaption{position:absolute;left:.4rem;bottom:.4rem;right:.4rem;background:rgba(0,0,0,.6);padding:.25rem .55rem;border-radius:.45rem;font-weight:650;font-size:1rem}
-.tcams figcaption small{display:block;font-weight:400;opacity:.8;font-size:.8rem}.tcams .no{position:absolute;left:.4rem;top:.4rem;background:var(--acc);color:var(--acc-t);font-weight:800;border-radius:999px;padding:0 .5rem;font-size:.9rem}
+.tcams figure{margin:0;position:relative;border-radius:.7rem;overflow:hidden;background:#0b1119;color:#fff;display:flex;flex-direction:column}
+.tcams img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.tcams figure.bad img{opacity:0}.tcams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:#c3cedb}
+/* the name sits under the picture, always white on dark, whatever the theme */
+.tcams figcaption{flex:1;padding:.4rem .7rem .5rem;font-weight:700;font-size:1.25rem;line-height:1.25;color:#fff}
+.tcams figcaption small{display:block;font-weight:500;font-size:1.05rem;color:#d5deea}.tcams .no{position:absolute;left:.4rem;top:.4rem;background:var(--acc);color:var(--acc-t);font-weight:800;border-radius:999px;padding:0 .5rem;font-size:.9rem}
 @media (max-width:760px){.trip .twxs{grid-template-columns:repeat(2,minmax(0,1fr))}.tcams{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #modal form{background:var(--panel);border-radius:1.3rem;padding:1.4rem 1.6rem;width:min(44rem,94vw);max-height:92vh;overflow:auto;display:grid;gap:.9rem}
 #modal h3{margin:0;font-size:1.6rem}
@@ -907,7 +914,43 @@ function onRoute(e){const p=evPt(e),rd=(e.roads||[]).map(r=>r.name||'').join(' '
   if(/Highway 17(?![0-9A-Z])/.test(rd))return p.lon<-122.75&&p.lat<49.2;
   if(/Highway 97(?![0-9A-Z])/.test(rd))return p.lat>49.78&&p.lat<49.95&&p.lon<-119.4;
   if(/Highway 33/.test(rd))return p.lat>49.6&&p.lat<49.9;return false}
-const trip={wx:null,ev:null,at:0,err:''};
+const trip={wx:null,ev:null,at:0,err:'',work:false};
+/* red = DriveBC calls it major, or the road is closed */
+const evMajor=e=>/MAJOR/.test(e.severity||'')||(e.roads||[]).some(r=>r.state==='CLOSED');
+const evIcon=e=>(e.roads||[]).some(r=>r.state==='CLOSED')?'⛔':e.event_type==='CONSTRUCTION'?'🚧':evMajor(e)?'⚠️':e.event_type==='WEATHER_CONDITION'||/snow|ice|icy|slip|slush|fog|frost/i.test(e.description||'')?'❄️':'⚠️';
+/* DriveBC's sentence in parts: what, where, and the rest without its "Starting…" and "Last update…" times */
+function evParts(e){const road=(e.roads||[])[0]?.name||'',d=String(e.description||'').replace(/\s+/g,' ').trim(),
+  body=d.replace(/(Last|Next) update:.*?\d\s*[ap]m(\s+P[A-Z]T)?\.?\s*/gi,'¦').replace(/Starting .*?(?=\. |¦|$)\.?\s*/i,'¦'),
+  bits=body.split('¦').map(x=>x.trim()).filter(x=>/\w/.test(x)),first=(bits.shift()||'').replace(/\.$/,''),
+  m=/^(.{3,140}?) (from|between|at|near|on) (.+)$/i.exec(first),head=String(e.headline||e.event_type||'Road report').replace(/_/g,' ').toLowerCase();
+  let where=m?m[3]:'';if(road&&where.startsWith(road+', '))where=where.slice(road.length+2);
+  if(m&&/^between$/i.test(m[2]))where=where.split(' and ').length===2?where.replace(' and ',' to '):'between '+where;
+  where=where.replace(/^the start of (Highway \w+)/i,'Start of $1').replace(/^[a-z]/,c=>c.toUpperCase());
+  return {road,what:m?m[1]:first||head[0].toUpperCase()+head.slice(1),where:where.replace(/\bIn (?=[A-Z])/g,'').replace(/ \((?:[^()]* )?(?:miles?|km) [^()]*\)/g,''),more:bits.join(' '),full:d}}
+function evRow(e){const p=evParts(e),mj=evMajor(e);
+  return `<button class="tevr${mj?' maj':''}" data-f data-k="tr-${esc(e.id||trip.ev.indexOf(e))}" data-act="tripEv" data-i="${trip.ev.indexOf(e)}"><span class="ti">${evIcon(e)}</span><span class="tb"><b>${evTitle(e,p)}</b>${p.where||p.more?`<small>${esc(mj&&p.more?[p.where,p.more].filter(Boolean).join('. '):p.where||p.more)}</small>`:''}</span><span class="tmore">›</span></button>`}
+const evTitle=(e,p)=>{const x=(e.roads||[]).find(r=>r.state==='CLOSED'),d=x&&{N:' northbound',S:' southbound',E:' eastbound',W:' westbound'}[x.direction]||'';return esc(p.road+(x?d+' closed':''))+(p.road?' · ':'')+esc(p.what)};
+/* DriveBC reports winter conditions stretch by stretch, a dozen or more on a snowy day: one card per highway, worst first; opening it lists every stretch */
+const condRank=x=>[/freezing|black ice/i,/\bic[ey]/i,/slip/i,/fog|visib/i,/slush/i,/compact/i].findIndex(r=>r.test(x))+1||9;
+const condRoads=L=>{const m=new Map();L.forEach(e=>{const k=(e.roads||[])[0]?.name||'';m.set(k,[...(m.get(k)||[]),e])});return [...m]};
+const isCond=e=>e.event_type==='ROAD_CONDITION'&&!evMajor(e);
+function condRow([road,L]){if(L.length<2)return evRow(L[0]);const seen=new Map();
+  L.forEach(e=>evParts(e).what.split(/, | and /).forEach(x=>seen.set(x.toLowerCase(),x)));
+  const all=[...seen.keys()].sort((a,b)=>condRank(a)-condRank(b)).join(', ');
+  return `<button class="tevr" data-f data-k="trc-${esc(road)}" data-act="tripCond" data-r="${esc(road)}"><span class="ti">❄️</span><span class="tb"><b>${road?esc(road)+' · ':''}${esc(all[0].toUpperCase()+all.slice(1))}</b><small>${L.length} stretches</small></span><span class="tmore">›</span></button>`}
+function tripCondOpen(road,k){const L=(cfg.tripRev?trip.ev.slice().reverse():trip.ev).filter(e=>isCond(e)&&((e.roads||[])[0]?.name||'')===road);if(!L.length)return;
+  trModal('#ffb020',`<div class="et">❄️ ${esc(road||'Road conditions')}</div>${L.map(e=>{const p=evParts(e),u=/Last update: (.*?\d\s*[ap]m)/i.exec(p.full);return `<p><b>${esc(p.what)}</b><br>${[p.where,p.more].filter(Boolean).map(esc).join('. ')}${u?`<br><small>Updated ${esc(u[1])}</small>`:''}</p>`}).join('')}`,k)}
+/* red first, then road conditions, then the routine road work folded into one line */
+function tripReports(ord){const L=ord(trip.ev),red=L.filter(evMajor),rest=L.filter(e=>!evMajor(e)),cond=rest.filter(e=>e.event_type!=='CONSTRUCTION'),work=rest.filter(e=>e.event_type==='CONSTRUCTION'),g=a=>a.length?`<div class="trgrid">${a.map(evRow).join('')}</div>`:'';
+  const each=cond.filter(e=>!isCond(e)).map(evRow).concat(condRoads(cond.filter(isCond)).map(condRow));
+  return g(red)+(each.length?`<div class="trgrid">${each.join('')}</div>`:'')+(work.length?`<button class="tevr" data-f data-k="trwork" data-act="tripWork"><span class="ti">🚧</span><span class="tb"><b>${work.length} routine road work notice${work.length>1?'s':''}</b></span><span>${trip.work?'Hide ▴':'Show ▾'}</span></button>${trip.work?g(work):''}`:'')}
+function tripEvOpen(e,k){const p=evParts(e);
+  const txt=p.full.replace(/ (?=(Starting|Last update:|Next update:) )/g,'\n').replace(/(update:.*?\d\s*[ap]m(?: P[A-Z]T)?\.) /gi,'$1\n').split('\n').filter(Boolean);
+  trModal(evMajor(e)?'#b3161f':'#ffb020',`${evMajor(e)?'<div class="tflag">Major</div>':''}<div class="et">${evIcon(e)} ${evTitle(e,p)}</div>${txt.map(t=>`<p>${esc(t)}</p>`).join('')}`,k)}
+function trModal(c,html,k){const M=$('#modal');modalReturn=k||'';
+  M.innerHTML=`<form class="evd trd" style="--c:${c}">${html}<div class="mbtns"><button type="button" class="btn" data-f data-k="evd-close">Close</button></div></form>`;
+  M.hidden=false;M.querySelector('form').addEventListener('submit',x=>x.preventDefault());M.onclick=x=>{if(x.target===M)close()};
+  const b=M.querySelector('button');b.addEventListener('click',close);b.focus({preventScroll:true})}
 function loadTrip(force){if(!force&&Date.now()-trip.at<10*60e3)return;trip.at=Date.now();
   const q='latitude='+TRIP_WX.map(x=>x.lat).join(',')+'&longitude='+TRIP_WX.map(x=>x.lon).join(',');
   fetch('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&hourly=snowfall&forecast_days=2&timezone=America%2FVancouver')
@@ -921,7 +964,7 @@ function renderTrip(M){loadTrip();const rev=!!cfg.tripRev,ord=a=>rev?a.slice().r
     return `<div class="twx"><b>${esc(p.n)}</b><div class="tnow">${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°</div><small>Today ${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}° · 💧${d.precipitation_probability_max[0]||0}%</small>
       <small class="${snow12>=2?'snowy':''}">❄ ${snow12} cm next 12 h · tomorrow ${Math.round(d.snowfall_sum[1]*10)/10} cm</small><small>💨 ${Math.round(c.wind_speed_10m||0)} km/h</small></div>`}).join(''):`<div class="emptyc">${trip.err||'⏳ Loading mountain forecast…'}</div>`;
   const ev=trip.ev==='err'?'<div class="tev0">Road reports didn’t load here. Check <b>drivebc.ca</b> before you go.</div>':!trip.ev?'<div class="tev0">⏳ Loading DriveBC road reports…</div>'
-    :trip.ev.length?ord(trip.ev).slice(0,10).map(e=>`<div class="tevr ${/MAJOR/.test(e.severity)?'maj':''}"><b>${esc((e.roads||[])[0]?.name||'')}</b> · ${esc(e.event_type==='CONSTRUCTION'?'🚧':'⚠')} ${esc((e.headline||'').replace(/_/g,' ').toLowerCase())} — ${esc(String(e.description||'').slice(0,160))}</div>`).join(''):'<div class="tev0">✅ No DriveBC road events on the route right now.</div>';
+    :trip.ev.length?tripReports(ord):'<div class="tev0">✅ No DriveBC road events on the route right now.</div>';
   M.innerHTML=`<div class="trip"><div class="wkbar"><button class="btn" data-f data-k="trback" data-act="go" data-v="today">‹ Back</button><b>🏔 ${rev?'Big White → Kelowna → Coquihalla → Tsawwassen':'Tsawwassen → Coquihalla → Kelowna → Big White'}</b><button class="btn pri" data-f data-k="trrev" data-act="tripRev">⇄ ${rev?'Drive up instead':'Drive home instead'}</button><button class="btn" data-f data-k="trlocal" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="trre" data-act="tripRefresh">🔄 Refresh</button></div>
     <div class="twxs">${wx}</div><div class="tevs">${ev}</div>
     <div class="tcams">${ord(TRIP_CAMS).map(([id,n,s],i)=>`<figure data-f data-k="tc-${id}" tabindex="-1"><span class="no">${i+1}</span><img src="${src(id)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(n)}<small>${esc(s)}</small></figcaption></figure>`).join('')}</div>
@@ -1096,6 +1139,9 @@ const ACT={
   signOut(b){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to sign this screen out';return}
     cfg.backend='';cfg.demo=false;cfg.useGoogle=false;saveLocal();try{localStorage.removeItem(LS)}catch(e){}data=sample();events=[];calendars=[];baseEv=[];extra={};camsClose();TW={};wxSeq++;showTowns();spot={};try{localStorage.removeItem(LSP)}catch(e){}render()},
   tripRefresh(){trip.at=0;trip.wx=null;trip.ev=null;render()},
+  tripEv(b){const e=trip.ev&&trip.ev[+b.dataset.i];if(e)tripEvOpen(e,b.dataset.k)},
+  tripCond(b){if(Array.isArray(trip.ev))tripCondOpen(b.dataset.r,b.dataset.k)},
+  tripWork(){trip.work=!trip.work;render()},
   tripRev(){cfg.tripRev=!cfg.tripRev;saveLocal();render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
     M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Drive to Big White (Coquihalla)</button></div>`;
@@ -1600,6 +1646,8 @@ const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 {const u=TOUCH&&localStorage.getItem('fp-tv-remote'),a=$('#tvr');if(a&&u&&/remote\.html#fp-[a-z0-9]{20}/.test(u)){a.href=u;a.hidden=false}}
 function focusFirst(){if(TOUCH&&$('#modal').hidden)return;const f=focusables(),el=f.find(x=>x.closest('#main'))||f.find(x=>!x.classList.contains('tab'))||f[0];el&&el.focus()}
 function move(dir){
+  /* a long road report: Up/Down scroll it, as Close is its only button */
+  const rd=$('#modal').hidden?null:$('#modal .trd');if(rd&&(dir==='up'||dir==='down')){rd.scrollBy(0,(dir==='down'?.5:-.5)*rd.clientHeight);return}
   const cur=document.activeElement,list=focusables();
   if(!cur||!list.includes(cur)){const el=list.find(x=>x.closest('#main'))||list[0];el&&el.focus();return}
   if(dir==='left'&&cur.closest('table.chart td.name'))return; /* the chore name is the left edge of its row */
@@ -1617,12 +1665,16 @@ function move(dir){
     if(ni>=0&&ni<=6){const c=[...document.querySelectorAll(`[data-k^="c-${ni}-"]`)];let el=c[0],bd=1e9;
       c.forEach(x=>{const q=x.getBoundingClientRect(),d=Math.abs(q.top+q.height/2-cy);if(d<bd){bd=d;el=x}});
       if(el){el.focus();el.scrollIntoView({block:'nearest'});return}}}
-  for(const el of grid?list.filter(x=>grid.contains(x)):list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+  /* trip page: when it is scrolled, its own top rows sit behind the fixed header; go to those before the header's buttons */
+  const up1=dir==='up'&&view==='trip'&&$('#modal').hidden&&cur.closest('#main')&&list.filter(x=>x.closest('#main')&&x.getBoundingClientRect().bottom<=r.top+2);
+  for(const el of grid?list.filter(x=>grid.contains(x)):up1&&up1.length?up1:list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
     const dx=x-cx,dy=y-cy;let along,side;
     if(dir==='right'){if(q.left<r.right-2&&dx<=4)continue;along=dx;side=Math.abs(dy)}
     else if(dir==='left'){if(q.right>r.left+2&&dx>=-4)continue;along=-dx;side=Math.abs(dy)}
     else if(dir==='down'){if(q.top<r.bottom-2)continue;along=dy;side=Math.abs(dx)}
     else{if(q.bottom>r.top+2)continue;along=-dy;side=Math.abs(dx)}
+    /* trip page: rows have different column counts, so Up/Down go to the next row that overlaps instead of skipping the wide red ones */
+    if(view==='trip'&&(dir==='up'||dir==='down'))side=Math.max(0,q.left-r.right,r.left-q.right)+side*.05;
     if(along<=0)continue;const s=along+side*2.2;if(s<bs){bs=s;best=el}}
   /* the week bar can wrap onto two lines: Left from the first person goes back to the week arrows, Right from the arrows to the people */
   if((dir==='left'||dir==='right')&&cur.closest('.wkbar')){const row=list.filter(x=>x.closest('.wkbar')),i=row.indexOf(cur),n=row[i+(dir==='left'?-1:1)];if(n)best=n}
