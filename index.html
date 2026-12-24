@@ -531,7 +531,10 @@ const G={
 const S={
   par:true,   /* lists and calendar can be asked for at the same time */
   url:a=>cfg.backend+(cfg.backend.includes('?')?'&':'?')+'a='+a,
-  async get(a,x){const r=await fetch(S.url(a)+(x||''));const j=await r.json();if(j.error)throw new Error(j.error);return j},
+  /* ms (optional): give up after that long, so a request that never answers can't leave a page on Loading */
+  async get(a,x,ms){const c=ms&&window.AbortController?new AbortController():null,t=c&&setTimeout(()=>c.abort(),ms);
+    try{const r=await fetch(S.url(a)+(x||''),c?{signal:c.signal}:{});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+    catch(e){throw c&&c.signal.aborted?new Error('too slow'):e}finally{clearTimeout(t)}},
   load(){return S.get('load')},
   async save(){const r=await fetch(S.url('save'),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({data})});const j=await r.json();if(!j.ok)throw new Error(j.error||'save failed')},
   events(from,days){return S.get('events','&days='+(days||36)+(from?'&from='+dkey(from):''))}
@@ -978,13 +981,18 @@ const schoolSet=()=>({from:'',...(data.school||{}),kids:(data.school||{}).kids||
 /* columns: the people marked as in school in ⚙; until then, those who earn money for chores, else everyone */
 function schoolKids(){const k=schoolSet().kids,a=data.members.filter(m=>k[m.id]!=null),b=data.members.filter(earns);return a.length?a:b.length?b:data.members}
 async function loadSchool(force){
-  if(!cfg.backend||sc.busy||(!force&&Date.now()-sc.at<(sc.left?20e3:10*60e3)))return;sc.busy=true;const had=sc.left;
-  try{const j=await S.get('school');sc.items=j.items||[];sc.hidden=j.hidden||0;sc.left=j.left||0;sc.err=j.warn||''}
-  catch(e){const m=String(e.message||e);sc.err=/unknown action/.test(m)?'Update the Google script (new Code.gs) to see school emails.':/no claude key/.test(m)?'Add ANTHROPIC_API_KEY to the Google script’s properties so the emails can be summarized.':/Gmail|permission|authoriz/i.test(m)?'In Apps Script, run “authorize” once so the script can read the school emails.':/fetch|network|load failed/i.test(m)?'Can’t reach Google right now.':m}
+  if(!cfg.backend||sc.busy||(!force&&Date.now()-sc.at<(sc.left?20e3:sc.err?60e3:10*60e3)))return;sc.busy=true;const had=sc.left;
+  const put=j=>{sc.items=j.items||[];sc.hidden=j.hidden||0;sc.left=j.left||0;sc.err=j.warn||''},show=()=>{if(view==='school'&&$('#modal').hidden)render()};
+  try{let j=null;
+    /* first time: show the summaries already made, then check Gmail for new emails, which can take a while. (A script from before "quick" does it all in one go.) */
+    if(!sc.items.length){j=await S.get('school','&quick=1',9e4).catch(()=>null);if(j){put(j);if(j.quick&&sc.items.length)show()}}
+    if(!j||j.quick)put(await S.get('school','',18e4))}
+  catch(e){const m=String(e.message||e);sc.err=/unknown action/.test(m)?'Update the Google script (new Code.gs) to see school emails.':/no claude key/.test(m)?'Add ANTHROPIC_API_KEY to the Google script’s properties so the emails can be summarized.':/Gmail|permission|authoriz/i.test(m)?'In Apps Script, run “authorize” once so the script can read the school emails.':/too slow/.test(m)?'Google is taking too long. Trying again in a minute.':/fetch|network|load failed/i.test(m)?'Can’t reach Google right now.':m}
   finally{sc.busy=false;sc.at=Date.now()}
   /* new emails are read a few at a time: carry on while that is getting somewhere */
   if(sc.left&&!sc.err&&(!had||sc.left<had))setTimeout(()=>loadSchool(true),1500);
   if(view==='school'&&$('#modal').hidden)render()}
+setTimeout(()=>{if(!document.hidden)loadSchool()},8000); /* so it's ready when the tab is opened */
 setInterval(()=>{if(!document.hidden&&view==='school')loadSchool()},60e3);
 /* the day that matters: the next one still to come (deadline or event), else the last one that has passed */
 const scDay=x=>{const t=dkey(new Date()),d=[x.due,x.date].filter(Boolean).sort();return d.find(k=>k>=t)||d[d.length-1]||''};
@@ -999,9 +1007,9 @@ function renderSchool(M){loadSchool();const kids=schoolKids(),ids=kids.map(m=>m.
     g.soon.sort((a,b)=>scDay(a).localeCompare(scDay(b)));g.past.sort((a,b)=>(scDay(b)||dkey(new Date(b.at))).localeCompare(scDay(a)||dkey(new Date(a.at))));
     const sec=(t,a)=>a.length?`<div class="sec">${t}</div>${a.map(x=>scItem(x,'sc-'+id+'-'+x.id)).join('')}`:'';
     return `<section class="col" style="--c:${p.color}"><h2><span class="em">${p.emoji}</span><span class="scnm">${esc(p.name)}</span>${g.past.length?`<button class="btn sca${all?' on':''}" data-f data-k="sca-${id}" data-act="scAll" data-m="${p.id}" aria-pressed="${all}">${all?'✓ ':''}All ${l.length}</button>`:''}</h2><div class="body">${sec('Coming up',g.soon)}${g.new.length?`<div class="scnew">${sec('🆕 New this week',g.new)}</div>`:''}${g.soon.length+g.new.length?'':`<div class="empty">${sc.left?'⏳ Reading…':g.past.length?'Nothing coming up':'No school emails'}</div>`}${all?sec('Past',g.past):''}</div></section>`};
-  const note=!cfg.backend?'Connect your Google script in ⚙ to see school emails.':sc.err?'⚠ '+esc(sc.err):sc.left?`⏳ Reading ${sc.left} more email${sc.left===1?'':'s'}…`:sc.at&&!schoolSet().from?'Add your schools’ email addresses in ⚙ → 🎒 School emails.':'';
+  const note=!cfg.backend?'Connect your Google script in ⚙ to see school emails.':sc.busy&&sc.items.length?'⏳ Checking for new emails…':sc.err?'⚠ '+esc(sc.err):sc.left?`⏳ Reading ${sc.left} more email${sc.left===1?'':'s'}…`:sc.at&&!schoolSet().from?'Add your schools’ email addresses in ⚙ → 🎒 School emails.':'';
   M.innerHTML=`<div class="scp"><div class="wkbar"><b>🎒 School · last 30 days</b><button class="btn" data-f data-k="scre" data-act="scRefresh">🔄 Refresh</button>${disBtn('school',sc.items.filter(x=>isDis(x.id)).length)}${note?`<span class="scn">${note}</span>`:sc.hidden?`<span class="scn">🔒 ${sc.hidden} private email${sc.hidden===1?'':'s'} left out</span>`:''}</div>
-    ${cfg.backend&&!sc.at?LOADING:!cfg.backend?'':`<div class="cols">${kids.map(m=>col(m,items.filter(x=>x.kids.includes(m.id)))).join('')}${col({id:'',name:'School news',emoji:'🏫',color:FAMILY.color},items.filter(x=>!x.kids.some(k=>ids.includes(k))))}</div>`}</div>`}
+    ${cfg.backend&&!sc.at&&!sc.items.length?LOADING:!cfg.backend?'':`<div class="cols">${kids.map(m=>col(m,items.filter(x=>x.kids.includes(m.id)))).join('')}${col({id:'',name:'School news',emoji:'🏫',color:FAMILY.color},items.filter(x=>!x.kids.some(k=>ids.includes(k))))}</div>`}</div>`}
 function scShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';const M=$('#modal'),w=schoolKids().filter(m=>x.kids.includes(m.id));
   M.innerHTML=`<form class="rv tsv"><h3>🎒 ${esc(x.title)}</h3><div class="meta">${esc([x.from,new Date(x.at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · '))}${w.map(m=>` · ${m.emoji} ${esc(m.name)}`).join('')}</div>
     <div class="dir" tabindex="-1">${esc([x.summary,x.date&&'📅 '+scWhen(x.date),x.todo&&'☑ '+x.todo+(x.due?' (due '+scWhen(x.due)+')':'')].filter(Boolean).join('\n\n'))}</div><p class="hint">This is a summary. The full email is in your Gmail.</p><div class="mbtns"><button type="button" class="btn" data-f data-k="scv-dis">${isDis(x.id)?'↩ Bring back':'🙈 Dismiss'}</button><button type="button" class="btn" data-f data-k="scv-close">Close</button></div></form>`;
