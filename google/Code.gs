@@ -141,10 +141,36 @@ function teamsnap_(days) {
     it.id = m.getId(); it.at = at.toISOString(); it.unread = m.isUnread();
     out.push(it);
   }));
+  teamMail_(since).forEach(it => out.push(it));
   out.sort((a, b) => a.at < b.at ? 1 : -1);
   const res = { items: out.slice(0, 60) };
   try { cache.put(ck, JSON.stringify(res), 300); } catch (err) {}
   return res;
+}
+/* Team emails that don't come from TeamSnap (a coach's own email, a forward): give them the Gmail label "Team",
+ * or "Team/<team name>" (e.g. Team/BC Selects 2014) so the planner knows which team. A Gmail filter can label them for you. */
+const TEAM_LABEL = 'Team';
+function teamMail_(since) {
+  const out = [];
+  GmailApp.getUserLabels().filter(l => l.getName() === TEAM_LABEL || l.getName().indexOf(TEAM_LABEL + '/') === 0).forEach(l => {
+    const team = l.getName().slice(TEAM_LABEL.length + 1);
+    l.getThreads(0, 30).forEach(th => th.getMessages().forEach(m => {
+      if (+m.getDate() < since) return;
+      const it = mailParse_(m.getSubject(), m.getFrom(), m.getPlainBody() || '');
+      it.team = team || it.team; it.id = m.getId(); it.at = m.getDate().toISOString(); it.unread = m.isUnread();
+      out.push(it);
+    }));
+  });
+  return out;
+}
+function mailParse_(subject, from, body) {
+  let t = body.replace(/\r/g, ''), sender = from.replace(/<.*>/, '').replace(/"/g, '').trim();
+  const fw = t.match(/-{5,} ?Forwarded message ?-{5,}\n([\s\S]*?)\n\n/);  // a forward: show who wrote it, not who passed it on
+  if (fw) { const f = fw[1].match(/^From: *(.+)$/m); if (f) sender = f[1].replace(/<.*>/, '').replace(/"/g, '').trim(); t = t.slice(fw.index + fw[0].length); }
+  const q = t.search(/\n(On .{5,120} wrote:|-{5,} ?Original Message)/);  // drop quoted replies
+  if (q > 0) t = t.slice(0, q);
+  t = t.replace(/\[image: [^\]]*\]/g, '').replace(/<https?:[^>]+>/g, '').replace(/([^\n])\n(?=[^\n])/g, '$1 ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return { kind: 'team', team: '', from: sender, title: subject.replace(/^((fwd?|re|fw):\s*)+/i, ''), kid: '', text: t.slice(0, 4000) };
 }
 function tsParse_(subject, sender, body) {
   let t = body.replace(/\r/g, '')

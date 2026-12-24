@@ -143,6 +143,8 @@ Each team goes to the child named in TeamSnap's emails ("Add Sam's Availability"
 
 TeamSnap's team chat doesn't send emails, so chat messages can't show.
 
+**Team emails that don't come from TeamSnap** (a coach's own email, or one forwarded to you) show too: give them the Gmail label `Team`, or `Team/<team name>` such as `Team/BC Selects 2014` so they land with that team (and the right child, set in ⚙ → 📣 TeamSnap teams). To label future ones automatically, make a Gmail filter (for example from the coach's address) that applies the label.
+
 ## School emails
 
 The 🎒 **School** tab has one column per kid with short English summaries of the emails their schools sent in the last 30 days (French emails too). Emails with an upcoming date or deadline are at the top, then the ones without a date from the last 7 days. Once an event or deadline has passed (or an email without a date is more than 7 days old), it moves behind the **All** button next to the kid's name. Emails that aren't about one kid go under **School news**.
