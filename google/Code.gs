@@ -34,7 +34,7 @@ function doGet(e) {
   if (a === 'load') return json_(load_());
   if (a === 'code_new') return json_(codeNew_());
   if (a === 'teamsnap') return json_(teamsnap_(Math.min(+e.parameter.days || 21, 60)));
-  if (a === 'school') return json_(school_());
+  if (a === 'school') return json_(e.parameter.quick ? schoolQuick_() : school_());
   if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
 }
@@ -250,15 +250,18 @@ function school_() {
 
   // 1. the school emails of the last 30 days
   const since = Date.now() - SCHOOL_DAYS * 864e5, mail = [];
-  GmailApp.search('{' + senders.map(x => 'from:' + x).join(' ') + '} newer_than:' + SCHOOL_DAYS + 'd', 0, 150).forEach(th => th.getMessages().forEach(m => {
+  const threads = GmailApp.search('{' + senders.map(x => 'from:' + x).join(' ') + '} newer_than:' + SCHOOL_DAYS + 'd', 0, 150);
+  // one request for all the messages; asking thread by thread takes many seconds
+  if (threads.length) GmailApp.getMessagesForThreads(threads).forEach(ms => ms.forEach(m => {
     if (+m.getDate() < since || !schoolSender_(m.getFrom(), senders)) return;
     mail.push(m);
   }));
   mail.sort((a, b) => b.getDate() - a.getDate());
 
   // 2. read the new ones. A user lock, so that saving the planner's data (script lock) never waits for Claude.
+  // Each summary also keeps its email's date (at), which schoolQuick_ needs.
   let done = schoolLoad_(), warn = '';
-  if (mail.some(m => !done[m.getId()])) {
+  if (mail.some(m => !(done[m.getId()] || {}).at)) {
     const lock = LockService.getUserLock();
     if (lock.tryLock(500)) {
       try {
@@ -266,25 +269,35 @@ function school_() {
         const keep = {};
         mail.forEach(m => { const d = done[m.getId()]; if (d) keep[m.getId()] = d; });
         try { schoolRead_(mail.filter(m => !keep[m.getId()]), keep); } catch (err) { warn = String(err.message || err); }
+        mail.forEach(m => { const d = keep[m.getId()]; if (d) d.at = m.getDate().toISOString(); });
         done = keep;
         schoolFile_().setContent(JSON.stringify(done));
       } finally { lock.releaseLock(); }
     }
   }
 
-  // 3. what the planner may see: summaries only, each with the children it is about
+  // 3. what the planner may see
+  const res = schoolOut_(mail.map(m => [m.getId(), done[m.getId()], m.getDate().toISOString()]), members, set.kids || {});
+  res.warn = warn;
+  if (!res.left) try { cache.put(ck, JSON.stringify(res), 300); } catch (err) {}
+  return res;
+}
+/* The summaries already made, without looking in Gmail: what the planner shows while school_ checks for new emails */
+function schoolQuick_() {
+  const data = load_(), done = schoolLoad_(), since = new Date(Date.now() - SCHOOL_DAYS * 864e5).toISOString();
+  const rows = Object.keys(done).filter(id => done[id].at >= since).map(id => [id, done[id], done[id].at]).sort((a, b) => a[2] < b[2] ? 1 : -1);
+  return Object.assign(schoolOut_(rows, data.members || [], (data.school || {}).kids || {}), { quick: 1, warn: '' });
+}
+/* rows: [email id, its summary (none if not read yet), its date]. Summaries only, each with the children it is about. */
+function schoolOut_(rows, members, words) {
   const items = [];
   let hidden = 0, left = 0;
-  mail.forEach(m => {
-    const d = done[m.getId()];
+  rows.forEach(([id, d, at]) => {
     if (!d) { left++; return; }
     if (d.hide) { hidden++; return; }
-    items.push({ id: m.getId(), at: m.getDate().toISOString(), from: d.from, title: d.title, summary: d.summary, todo: d.todo, due: d.due, date: d.date,
-      kids: schoolKids_(d.hay, members, set.kids || {}) });
+    items.push({ id: id, at: at, from: d.from, title: d.title, summary: d.summary, todo: d.todo, due: d.due, date: d.date, kids: schoolKids_(d.hay, members, words) });
   });
-  const res = { items: items, hidden: hidden, left: left, warn: warn };
-  if (!left) try { cache.put(ck, JSON.stringify(res), 300); } catch (err) {}
-  return res;
+  return { items: items, hidden: hidden, left: left };
 }
 function schoolFile_() {
   const it = DriveApp.getFilesByName(SCHOOL_FILE);
