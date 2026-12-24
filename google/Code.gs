@@ -128,15 +128,18 @@ function json_(o) {
 /* ---------- TeamSnap: team messages and schedule changes, read from the TeamSnap emails in this Gmail ----------
  * Only mail from TeamSnap's own sending address is read. TeamSnap ads, invites and account emails are left out.
  * Kinds: msg (a coach or manager's message), club (association news), new, changed, deleted, assign, remind. */
-const TEAMSNAP_QUERY = 'from:email.teamsnap.com';
-const TEAMSNAP_SKIP_FROM = ['scout@', 'noreply@', 'noreply-invited@', 'marketing@'];
+// TeamSnap and TeamSnap ONE (goplay.teamsnap.com). Gmail's Promotions tab is left out, which drops TeamSnap's ads.
+const TEAMSNAP_QUERY = 'from:(email.teamsnap.com OR goplay.teamsnap.com) -category:promotions';
+const TEAMSNAP_SKIP_FROM = ['noreply@', 'noreply-invited@', 'marketing@'];
+// account emails, and the calendar-sync email (it holds a private calendar link that shouldn't show on a TV)
+const TEAMSNAP_SKIP_SUBJECT = /calendar sync|reset your|verify your|password/i;
 function teamsnap_(days) {
   const ck = 'ts' + days, cache = CacheService.getScriptCache(), hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
   const since = Date.now() - days * 864e5, out = [];
   GmailApp.search(TEAMSNAP_QUERY + ' newer_than:' + days + 'd', 0, 80).forEach(th => th.getMessages().forEach(m => {
     const from = m.getFrom(), at = m.getDate();
-    if (+at < since || from.indexOf('teamsnap.com') < 0 || TEAMSNAP_SKIP_FROM.some(x => from.indexOf(x) >= 0)) return;
+    if (+at < since || from.indexOf('teamsnap.com') < 0 || TEAMSNAP_SKIP_FROM.some(x => from.indexOf(x) >= 0) || TEAMSNAP_SKIP_SUBJECT.test(m.getSubject())) return;
     const it = tsParse_(m.getSubject(), from.replace(/<.*>/, '').replace(/"/g, '').trim(), m.getPlainBody() || '');
     it.id = m.getId(); it.at = at.toISOString(); it.unread = m.isUnread();
     out.push(it);
@@ -151,11 +154,23 @@ function teamsnap_(days) {
  * or "Team/<team name>" (e.g. Team/BC Selects 2014) so the planner knows which team. A Gmail filter can label them for you. */
 const TEAM_LABEL = 'Team';
 function teamMail_(since) {
-  const out = [];
+  const out = [], seen = {};
+  /* senders the family listed in ⚙ → TeamSnap teams → Team email senders (kept in the Drive file, never in this code) */
+  const senders = ((load_() || {}).teamFrom || []).filter(x => x && /@/.test(x.from || ''));
+  if (senders.length) {
+    const days = Math.ceil((Date.now() - since) / 864e5);
+    GmailApp.search('from:(' + senders.map(x => x.from.trim()).join(' OR ') + ') newer_than:' + days + 'd', 0, 40).forEach(th => th.getMessages().forEach(m => {
+      const f = m.getFrom().toLowerCase(), s = senders.find(x => f.indexOf(x.from.trim().toLowerCase()) >= 0);
+      if (!s || +m.getDate() < since) return;
+      const it = mailParse_(m.getSubject(), m.getFrom(), m.getPlainBody() || '');
+      it.team = s.team || it.team; it.id = m.getId(); it.at = m.getDate().toISOString(); it.unread = m.isUnread();
+      seen[it.id] = 1; out.push(it);
+    }));
+  }
   GmailApp.getUserLabels().filter(l => l.getName() === TEAM_LABEL || l.getName().indexOf(TEAM_LABEL + '/') === 0).forEach(l => {
     const team = l.getName().slice(TEAM_LABEL.length + 1);
     l.getThreads(0, 30).forEach(th => th.getMessages().forEach(m => {
-      if (+m.getDate() < since) return;
+      if (+m.getDate() < since || seen[m.getId()]) return;
       const it = mailParse_(m.getSubject(), m.getFrom(), m.getPlainBody() || '');
       it.team = team || it.team; it.id = m.getId(); it.at = m.getDate().toISOString(); it.unread = m.isUnread();
       out.push(it);
@@ -202,6 +217,8 @@ function tsParse_(subject, sender, body) {
     if (kind === 'changed' && o[0]) title = 'Changed: ' + o[0];
     if (kind === 'deleted') title = 'Cancelled: ' + title.replace(/^Deleted (event|game)\s*/i, '');
   }
+  if (!team && (m = subject.match(/^(?:FINAL REMINDER:\s*)?(.+?) is (?:now )?(?:on TeamSnap|waiting)/i) || t.match(/(?:join|invited to|added to) (.+?)(?: on TeamSnap ONE|[,.\n])/))) team = m[1].trim();
+  team = team.replace(/(\w)' (?=[A-Z])/g, "$1's ");  // TeamSnap ONE writes "Nate' Jr Crew" in some emails and "Nate's Jr Crew" in others
   return { kind: kind, team: team, from: kind === 'club' ? '' : sender, title: title, kid: kidM ? kidM[1] : '', text: t.slice(0, 1500) };
 }
 
