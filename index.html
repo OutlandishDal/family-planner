@@ -1667,7 +1667,9 @@ function move(dir){
       if(el){el.focus();el.scrollIntoView({block:'nearest'});return}}}
   /* trip page: when it is scrolled, its own top rows sit behind the fixed header; go to those before the header's buttons */
   const up1=dir==='up'&&view==='trip'&&$('#modal').hidden&&cur.closest('#main')&&list.filter(x=>x.closest('#main')&&x.getBoundingClientRect().bottom<=r.top+2);
-  for(const el of grid?list.filter(x=>grid.contains(x)):up1&&up1.length?up1:list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
+  /* trip page: Left/Right stay in their row and stop at its ends */
+  const row1=(dir==='left'||dir==='right')&&view==='trip'&&$('#modal').hidden&&cur.closest('#main')&&list.filter(x=>{const q=x.getBoundingClientRect();return x.closest('#main')&&q.top<r.bottom-2&&q.bottom>r.top+2});
+  for(const el of grid?list.filter(x=>grid.contains(x)):row1?row1:up1&&up1.length?up1:list){if(el===cur)continue;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;
     const dx=x-cx,dy=y-cy;let along,side;
     if(dir==='right'){if(q.left<r.right-2&&dx<=4)continue;along=dx;side=Math.abs(dy)}
     else if(dir==='left'){if(q.right>r.left+2&&dx>=-4)continue;along=-dx;side=Math.abs(dy)}
