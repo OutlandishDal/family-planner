@@ -25,7 +25,7 @@ A loading screen shows until there is something to see: right away when this scr
 
 ## Remote control
 
-Arrow keys move between items, OK ticks a chore or to do, Back closes a window and then returns to the tabs. On the tab row, Left/Right switch tabs. Number keys 1 to 6 jump straight to a tab. On the Tasks tab, ✎ edits a to do.
+Arrow keys move between items, OK ticks a chore or to do, Back closes a window and then returns to the tabs. On the tab row, Left/Right switch tabs. Number keys 1 to 6 jump straight to a tab. On the Tasks tab, ✎ edits a to do. On the Shop tab, Left/Right stay in the same row, and Up/Down move one row at a time.
 
 ### Phone remote
 

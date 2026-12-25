@@ -379,6 +379,8 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 .thm small{color:var(--mut);font-size:.88rem}
 /* the remote's highlight ring always wins over a theme's or today's own shadow, or the highlight can't be seen moving */
 [data-f]:focus{box-shadow:0 0 0 .22rem var(--focus)!important}
+/* these are filled with (nearly) the ring's own colour in most themes, so leave a gap between the two */
+.btn.pri:focus,.tab.on:focus{box-shadow:0 0 0 .16rem var(--bg),0 0 0 .42rem var(--focus)!important}
 .chip.sw.on:focus{box-shadow:0 0 0 .2rem #fff inset,0 0 0 .22rem var(--focus)!important}
 /* loading screen: plain HTML and CSS at the top of the page, so it shows before the planner's script has arrived */
 #splash{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.3rem;transition:opacity .3s}
@@ -765,6 +767,7 @@ function pairListen(){if(!pairTopic)pairTopic='fp-'+Array.from(crypto.getRandomV
     signIn(u);toast('📱 Signed in from your phone')}catch(x){}}}catch(e){}}
 function render(){
   const ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k;
+  const gi=ae&&ae.matches('.glist>.item')?[...ae.parentNode.children].indexOf(ae):-1; /* place on the grocery list */
   document.body.classList.toggle('locked',locked());nowNext();
   if(locked()){renderLogin($('#main'));$('#wxs').hidden=true;const f=$(`.login [data-k="${fk}"]`)||$('#lgc')||$('#lgu');if(f&&(!TOUCH||fk)&&document.activeElement!==f)f.focus();return}
   try{rSoon()}catch(e){}
@@ -837,7 +840,8 @@ function render(){
   else if(view==='trip') renderTrip(M);
   if(busyD()&&['chores','tasks','notes','meals'].includes(view))M.insertAdjacentHTML('afterbegin',`<div class="emptyc loading" style="margin-bottom:1rem">⏳ Loading your family’s chores, to dos, notes and meals from Google…</div>`);
   const back=fk&&M.parentNode.querySelector(`[data-k="${CSS.escape(fk)}"]`);
-  if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
+  const next=!back&&gi>=0&&view==='shop'&&$('.glist').children[gi]; /* a ticked-off grocery has gone: go to the one that took its place */
+  if(back)back.focus({preventScroll:false});else if(next)next.focus();else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
 }
 function choreItem(c,d,mid){const L=doneList(c,d),T=timesOf(c),n=eachDoes(c)?Math.min(T,timesBy(c,d,mid)):L.length,on=doneFor(c,d,mid),P=peopleOf(c),icons=!c.member||T>1||P.length>1||L.some(g=>g.length>1||g[0]!==mid);
   return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}-${mid}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}" data-m="${mid}"><span class="box">${on?'✓':n?n:''}</span><span class="lbl">${esc(c.title)}${T>1?` <small>${n}/${T}</small>`:''}${together(c)?` <small>with ${P.filter(x=>x!==mid).map(x=>esc(who(x).name)).join(' + ')}</small>`:''}</span><span class="sub">${icons?boxIcons(c,d)+' ':''}${c.pts||1} ⭐${together(c)?' shared':''}</span></button>`}
@@ -1656,6 +1660,7 @@ function move(dir){
   /* Chores: Down from the header stops at last week's pay row before the chart; Left/Right stay in that row */
   if(dir==='down'&&view==='chores'&&$('#modal').hidden&&!cur.closest('#main')){const h=cur.getBoundingClientRect().bottom,below=list.some(x=>!x.closest('#main')&&x.getBoundingClientRect().top>=h-2),f=!below&&$('.pay [data-f]');if(f){f.focus();return}}
   const pr=(dir==='left'||dir==='right')&&cur.closest('.pay');if(pr){const L=[...pr.querySelectorAll('[data-f]')],n=L[L.indexOf(cur)+(dir==='right'?1:-1)];if(n)n.focus();return}
+  if(view==='shop'&&$('#modal').hidden){moveShop(dir,cur,list);return}
   const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   /* inside the days, Left/Right stay among the days (so the edge slides the week instead of jumping to the header) */
   const grid=(dir==='left'||dir==='right')&&cur.closest('.wk2,table.meals');
@@ -1690,6 +1695,24 @@ function move(dir){
   if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}
   else if(dir==='up'&&$('#modal').hidden){const t=document.querySelector('.tab.on');t&&t.focus()}
 }
+/* Shop: tabs, then the header buttons, then the page. Left/Right stay in their row and stop at its ends;
+   Up/Down go exactly one row, to the button nearest sideways. Down from the tab goes straight to the page. */
+function moveShop(dir,cur,list){
+  const side=dir==='left'||dir==='right',up=dir==='up',tab=x=>x.classList.contains('tab'),inMain=x=>!!x.closest('#main');
+  const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,rect=x=>x.getBoundingClientRect(),off=x=>{const q=rect(x);return Math.abs(q.left+q.width/2-cx)};
+  const main=list.filter(inMain),head=list.filter(x=>!inMain(x)&&!tab(x));
+  const nearest=L=>L.reduce((a,x)=>!a||off(x)<off(a)?x:a,null);
+  /* the row next to y: every button that overlaps the closest one */
+  const nextRow=L=>{const c=L.filter(x=>up?rect(x).bottom<=r.top+2:rect(x).top>=r.bottom-2);if(!c.length)return[];
+    const e=rect(c.reduce((a,x)=>(up?rect(x).bottom>rect(a).bottom:rect(x).top<rect(a).top)?x:a));
+    return c.filter(x=>rect(x).top<e.bottom-2&&rect(x).bottom>e.top+2)};
+  let n=null;
+  if(side){const row=(inMain(cur)?main:head).filter(x=>x===cur||rect(x).top<r.bottom-2&&rect(x).bottom>r.top+2).sort((a,b)=>rect(a).left-rect(b).left);
+    n=row[row.indexOf(cur)+(dir==='right'?1:-1)]}
+  else if(inMain(cur))n=nearest(nextRow(main))||(up?nearest(head)||$('.tab.on'):null);
+  else if(up)n=tab(cur)?null:$('.tab.on');
+  else n=tab(cur)?main[0]:nearest(main.filter(x=>rect(x).top<rect(main[0]).bottom-2));
+  if(n){n.focus();n.scrollIntoView({block:'nearest',inline:'nearest'})}}
 /* the TV app's Back button: returns false when there is nothing to go back from (the app then shows the TV home) */
 window.fpBack=function(){if(activity())return true;if(!$('#modal').hidden){close();return true}
   if(!document.activeElement.classList.contains('tab')){const t=document.querySelector('.tab.on');if(t){t.focus();return true}}
