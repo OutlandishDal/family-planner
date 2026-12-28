@@ -17,7 +17,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
 | 🎒 School | Summaries of the last 30 days of school emails, one column per kid (see "School emails") |
 | 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
-| ⚙ | Family members, Google connection, which calendar belongs to whom, phone QR code |
+| ⚙ | Family members, what each ⭐ is worth in dollars, Google connection, which calendar belongs to whom, phone QR code |
 
 Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on another tab.
 

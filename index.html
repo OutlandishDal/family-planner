@@ -223,6 +223,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .mrow{display:flex;align-items:center;gap:.8rem;padding:.35rem 0;font-size:1.25rem}
 .dot{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--c)}
 .mrow .grow{flex:1}
+.starv{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin:.6rem 0}.starv b{font-size:1.8rem;min-width:9rem;text-align:center}
 #qr svg,#qr img{background:#fff;padding:.6rem;border-radius:.6rem;width:12rem;height:12rem}
 code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size:.95em;word-break:break-all}
 /* Recipes */
@@ -720,8 +721,8 @@ const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chor
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather towns'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
-const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+const SET_SECS=[['fam','👪 Family members'],['star','⭐ Money per star'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather towns'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Money per star':'star','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 /* keep a drop-down menu on screen: slide it left from the right edge (phones), and scroll it if it is taller than the room below */
 function fitMenu(M){const g=M.querySelector('.gmenu');if(!g)return;const w=g.offsetWidth,l=parseFloat(g.style.left)||0;
@@ -856,11 +857,18 @@ function headerQr(){const el=$('#hqr');if(!el)return;if(TOUCH){el.hidden=true;re
   const k=remoteUrl();if(k===hqrKey)return;hqrKey=k;
   const svg=u=>{try{const q=qrcode(0,'L');q.addData(u);q.make();return q.createSvgTag({cellSize:2,margin:8})}catch(e){return ''}};
   el.innerHTML=`<div><i>${svg(remoteUrl())}</i><span>📱 Scan me</span></div>`}
+/* what one star is worth: − and + for the TV remote, or type any amount */
+function starCard(){const v=starVal(),E=data.members.filter(earns);
+  return `<div class="card"><h3>Money per star</h3><p>What each ⭐ is worth when chores are paid.</p>
+    <div class="starv"><button class="btn" data-f data-k="starm" data-act="starStep" data-d="-0.25" aria-label="25 cents less">− 25¢</button><b>⭐ = ${money(v)}</b><button class="btn" data-f data-k="starp" data-act="starStep" data-d="0.25" aria-label="25 cents more">+ 25¢</button><button class="btn" data-f data-k="starv" data-act="starValue">Type an amount</button></div>
+    <p>${v?`A chore pays: ${[1,2,3,5].map(n=>`${n}&nbsp;⭐&nbsp;${money(n*v)}`).join(' · ')}`:'At $0, stars are counted but no money is paid.'}</p>
+    <p class="hint">${E.length?`Paid for stars: ${E.map(m=>esc(m.name)).join(', ')}.`:'Nobody is set to earn money yet.'} Change who under 👪 Family members. Weeks already marked paid keep their amount. This week and any unpaid weeks use the new one.</p></div>`}
 function renderSettings(M){
   const phoneUrl=editUrl();
   M.innerHTML=`<div class="set">
   <div class="card"><h3>Family members</h3>${data.members.map(m=>`<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}</span><button class="btn" data-f data-k="em-${m.id}" data-act="editMember" data-id="${m.id}">Edit</button></div>`).join('')}
-    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
+    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button></div></div>
+  ${starCard()}
   ${cfg.backend?`<div class="card"><h3>Invite family</h3><div class="inv"><div id="invqr"></div><div><p>Get the planner on someone’s phone: they scan this code with their camera, or press <b>📤 Send invite</b> on your phone to text or email them the link. It opens the planner already signed in. On their phone they can choose “Add to Home screen” to keep it like an app.</p>
     <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button>${codesOn()?'<button class="btn" data-f data-k="invn" data-act="inviteCode">🔢 Get a code</button>':''}</div>
     ${codesOn()&&invCode&&invCode.until>Date.now()?`<p>Type this on the other screen’s sign-in page. It works once, until ${hm(new Date(invCode.until))}.</p><p class="bigcode">${esc(invCode.c)}</p>`:''}
@@ -1070,7 +1078,7 @@ function form(title,fields,onSave,onDelete){
     if(f.type==='days')return `<label>${f.label}</label><div class="chips" data-field="${f.name}">${[1,2,3,4,5,6,0].map(d=>`<button type="button" class="chip${f.value.includes(d)?' on':''}" data-f data-v="${d}">${DN[d]}</button>`).join('')}</div>`;
     if(f.type==='pick')return `<label>${f.label}</label><div class="chips" data-field="${f.name}" data-single>${f.options.map(o=>`<button type="button" class="chip${o.v==f.value?' on':''}${o.sw?' sw':''}" ${o.c?`style="--c:${o.c}"`:''} data-f data-v="${esc(o.v)}">${o.sw?'':esc(o.l)}</button>`).join('')}</div>`;
     if(f.type==='textarea')return `<label>${f.label}<textarea name="${f.name}" data-f>${esc(f.value)}</textarea></label>`;
-    return `<label>${f.label}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value)}" data-f ${f.ph?`placeholder="${esc(f.ph)}"`:''} autocomplete="off"></label>`}).join('');
+    return `<label>${f.label}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value)}" data-f ${f.step?`step="${f.step}" `:''}${f.min!=null?`min="${f.min}" `:''}${f.ph?`placeholder="${esc(f.ph)}"`:''} autocomplete="off"></label>`}).join('');
   const M=$('#modal');
   M.innerHTML=`<form><h3>${esc(title)}</h3>${html}<div class="mbtns">${onDelete?'<button type="button" class="btn red" data-f data-mact="del">Delete</button>':''}<button type="button" class="btn" data-f data-mact="cancel">Cancel</button><button type="submit" class="btn pri" data-f>Save</button></div></form>`;
   M.hidden=false;
@@ -1147,7 +1155,8 @@ const ACT={
     M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Drive to Big White (Coquihalla)</button></div>`;
     M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('trip')};
     M.querySelector('.gi').focus()},
-  starValue(){form('Money per star',[{name:'v',type:'number',label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{const n=Math.max(0,+v.v||0);data.starValue=n;change();toast('⭐ = '+money(n))})},
+  starValue(){form('Money per star',[{name:'v',type:'number',step:'0.01',min:0,label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{if(v.v===''){toast('Type an amount, or 0 for no money');return false}const n=r2(Math.max(0,+v.v||0));data.starValue=n;change();toast('⭐ = '+money(n))})},
+  starStep(b){data.starValue=r2(Math.max(0,starVal()+ +b.dataset.d));change()},
   setAll(){setSec='';render();focusFirst()},
   setTheme(b){const k=b.dataset.t;try{localStorage.setItem('fp-theme',k)}catch(e){}applyTheme(k);render();const f=$(`[data-k="thm-${k}"]`);f&&f.focus()},
   async invite(b){if(!cfg.backend){toast('Connect the Google script first');return}
