@@ -459,6 +459,8 @@ let data=load(LS);const hadLocal=!!(data&&!data.sample);if(!data||data.sample)da
 let dataLoaded=false,evLoaded=false;
 const busyD=()=>!!store()&&!dataLoaded&&!hadLocal,busyE=()=>!!store()&&!evLoaded;
 const LOADING='<div class="emptyc loading"><span class="ic spin">⏳</span>Loading…</div>';let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:false},load(LSC)||{});
+/* Week and Meals start on today (far left), not Monday; Prev/Next and the arrows move on from there. Chores and pay still count Monday to Sunday. */
+const firstDay=t=>addD(sod(t),weekOff*7+dayOff);
 let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dayOff=0,dirty=false,lastSync='',syncErr='';
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
@@ -787,7 +789,7 @@ function render(){
       </div></section>`}).join('')}</div>`;
   }
   else if(view==='week'){
-    const ws=addD(weekStart(t),weekOff*7+dayOff),we=+addD(ws,7);ensureRange(ws);const _u=0,col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
+    const ws=firstDay(t),we=+addD(ws,7);ensureRange(ws);const _u=0,col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
     const inWeek=events.filter(e=>+new Date(e.start)<we&&+new Date(e.end)>+ws&&shown(e));
     /* bars: multi-day events packed into lanes */
     const bars=inWeek.filter(multiDay).map(e=>({e,a:Math.max(0,col(new Date(e.start))),b:Math.min(6,col(new Date(+new Date(e.end)-1)))})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
@@ -803,7 +805,7 @@ function render(){
     </div>`;
   }
   else if(view==='meals'){
-    const ws=addD(weekStart(t),weekOff*7+dayOff),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
+    const ws=firstDay(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}${cfg.backend&&mealsToBuy(7).length?`<button class="btn" data-f data-k="mbuy" data-act="mealsToList">🛒 Add ${mealsToBuy(7).length} meal${mealsToBuy(7).length>1?'s':''} to ${esc(groc.list)}</button>`:''}${cfg.backend?'<button class="btn" data-f data-k="mmerge" data-act="mergeDups">🔀 Merge duplicate groceries</button>':''}</div>
     ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
@@ -1760,7 +1762,7 @@ function phoneAdd(a){const t=String(a.title||'').trim().slice(0,200),who=data.me
   if(a.kind==='meal'){const k=MEALS.find(x=>x[0]===a.meal)||MEALS[2],d=okDay(a.day)?a.day:dkey(new Date());setMeal(d,k[0],t,typeof a.rid==='string'&&a.rid.length<80?a.rid:'');return `🍽 ${k[1]} ${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${t}`}
   data.tasks.push({id:uid(),done:false,title:t,member:who,due:okDay(a.due)?a.due:''});change();return `✅ To do for ${name}: ${t}`}
 function rState(){if(locked())return;if(!rLast||Date.now()-rLast>10*60e3)return;
-  const ws=addD(weekStart(new Date()),weekOff*7+dayOff),hid=cfg.hide||[];
+  const ws=firstDay(new Date()),hid=cfg.hide||[];
   const s={view,weekTxt:ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+addD(ws,6).toLocaleDateString(undefined,{month:'short',day:'numeric'}),
     people:[...data.members,FAMILY].map(p=>({id:p.id,name:p.name,emoji:p.emoji,color:p.color,hidden:hid.includes(p.id)}))};
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
