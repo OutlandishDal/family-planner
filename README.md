@@ -17,6 +17,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
 | 🎒 School | Summaries of the last 30 days of school emails, one column per kid (see "School emails") |
 | 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
+| 🏠 Home cams | Your own Wyze cameras, a new picture every 10 seconds. OK on a camera makes it the big one. Only on TVs in the same house (see "Home cams") |
 | ⚙ | Family members, what each ⭐ is worth in dollars, Google connection, which calendar belongs to whom, phone QR code |
 
 Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on another tab.
@@ -169,6 +170,24 @@ To turn it on:
 
 Privacy: emails about learning plans, counselling or therapy, and absence notices, are left out by the script before anything is sent to Claude. Claude then flags other private ones (one student's health, behaviour or marks, for example), and those are left out too. The tab says how many were left out. The other emails' text goes to Claude (Anthropic) to be summarized. Summaries, with the start of each email's text, are kept in `family-planner-school.json` in your Google Drive for 30 days, so each email is read only once. The TV never gets the email itself. Attachments aren't read.
 
+## Home cams
+
+The 🏠 Home cams tab shows your own Wyze cameras on the TVs in the same house. [Wyze Bridge](https://github.com/IDisposable/docker-wyze-bridge) (free, unofficial) runs on a computer there that is always on and gets the pictures from the cameras. The TV app asks that computer for them over the home network. The pictures don't go through this site or Google.
+
+1. On a Linux computer in that house (Ubuntu is fine), with Docker:
+   ```
+   git clone --depth 1 https://github.com/OutlandishDal/family-planner
+   cd family-planner/home-cams && ./setup.sh
+   ```
+   It asks for your Wyze sign-in and a free [Wyze API key](https://developer-api-console.wyze.com/#/apikey/view), and keeps both in `home-cams/.env` on that computer. It stops without changing anything if a port it needs is taken, and it limits how much of the computer the bridge can use. At the end it prints an address and a view code.
+2. In the planner, on a phone or computer: ⚙ → 📷 Webcams and idle → Home cams → Set up. Type the address, the view code and the camera names as they are in the Wyze app. These three are saved with the family's other settings, in your Google Drive.
+3. Update the TV app to 1.4 or newer with `tv/Install-Planner-App.cmd`.
+
+- The view code opens the bridge's controls as well as its pictures, so treat it like a password. It only works on the home network. Never forward the bridge's ports on the router.
+- Give the computer a fixed address in the router, or the TVs lose it when the address changes.
+- `./setup.sh check` says which cameras give a picture. `./setup.sh remove` takes the bridge off again.
+- The tab is part of the idle tab changes while the cameras can be reached. It isn't shown in a browser, on a phone, or on a TV in another house.
+
 ## Putting it on a TV
 
 ### Family Planner TV app, from a Windows PC (Android TV, Google TV, Fire TV with Fire OS)
@@ -205,4 +224,5 @@ The app's source is in `tv/app` (build with `tv/app/build.sh`, same method as Sn
 - `google/Code.gs`: the Google Apps Script backend
 - `google/Groceries.gs`: the groceries part of the backend (Microsoft To Do, Paprika, Claude)
 - `groceries.html`: the phone page for the grocery list and fridge-photo dinner ideas
+- `home-cams/`: sets up Wyze Bridge for the 🏠 Home cams tab
 - `tv/`: Windows scripts and the Android TV app (`FamilyPlannerTV.apk`, source in `tv/app`)

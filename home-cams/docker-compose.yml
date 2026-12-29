@@ -1,0 +1,23 @@
+# Wyze Bridge for the planner's home cams. Run setup.sh, which writes the .env file next to this one.
+# Low limits, so it can't crowd out anything else this computer runs.
+name: planner-home-cams
+services:
+  wyze-bridge:
+    container_name: planner-wyze-bridge
+    image: ghcr.io/idisposable/docker-wyze-bridge:5.13.0
+    restart: unless-stopped
+    network_mode: host        # the cameras answer on ports that Docker's own network drops
+    env_file: .env
+    environment:
+      BRIDGE_AUTH: "true"
+      QUALITY: hd
+      AUDIO: "false"
+      ALERTS_INTERVAL: "0"
+      LOG_LEVEL: warn
+    volumes:
+      - ./config:/config
+      - ./media:/media
+    mem_limit: 512m
+    cpus: 1.0
+    cpu_shares: 256
+    logging: {driver: json-file, options: {max-size: 5m, max-file: "2"}}

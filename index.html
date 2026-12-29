@@ -186,6 +186,16 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 #hqr span{writing-mode:vertical-rl;transform:rotate(180deg)}
 #hqr i{display:block;background:#fff;padding:0;border-radius:.35rem;line-height:0}
 #hqr svg{width:9.4rem;height:9.4rem;display:block}
+/* Home cams tab */
+.hcams{display:grid;gap:.6rem;height:calc(100vh - 14rem);grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+body.cy .hcams{height:calc(100vh - 14rem - 7.6vh)}
+.hcams.n1{grid-template-columns:1fr}.hcams.n2,.hcams.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hcams.n3{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.hcams.n3 .hc:first-child{grid-row:span 2}
+.hcams .hc{margin:0;padding:0;border:0;font:inherit;position:relative;overflow:hidden;border-radius:.7rem;background:#0b1119;cursor:pointer}
+.hcams img{width:100%;height:100%;object-fit:contain;display:block}
+.hcams .nm{position:absolute;left:.6rem;bottom:.6rem;color:#fff;background:rgba(0,0,0,.75);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
+.hcams .bad img,.hcams .wait img{opacity:0}.hcams .bad::after,.hcams .wait::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:#c3cedb;font-size:1.2rem}.hcams .wait::after{content:'Getting the picture…'}
+@media (max-width:760px){.hcams,.hcams[class]{display:block;height:auto}.hcams .hc{aspect-ratio:16/9;margin-bottom:.6rem}}
 /* Webcam screensaver */
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
@@ -733,12 +743,12 @@ const boxIcons=(c,d)=>doneList(c,d).map(g=>g.map(x=>g.length===1&&x===c.member&&
 const isSplit=(c,d)=>doneList(c,d).some(g=>g.length>1);
 
 /* ---------- views ---------- */
-const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['team','📣 Team'],['school','🎒 School'],['shop','🛒 Shop'],['settings','⚙']];
-function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
+const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chores'],['tasks','Tasks'],['notes','Notes'],['team','📣 Team'],['school','🎒 School'],['shop','🛒 Shop'],['home','🏠 Home cams'],['settings','⚙']];
+function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings'&&(v[0]!=='home'||homeTab()||view==='home')).map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
 const SET_SECS=[['fam','👪 Family members'],['star','⭐ Money per star'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather towns'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams and idle'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
-const SEC_OF={'Family members':'fam','Money per star':'star','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Change tabs when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+const SEC_OF={'Family members':'fam','Money per star':'star','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Home cams':'cams','Change tabs when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 /* keep a drop-down menu on screen: slide it left from the right edge (phones), and scroll it if it is taller than the room below */
 function fitMenu(M){const g=M.querySelector('.gmenu');if(!g)return;const w=g.offsetWidth,l=parseFloat(g.style.left)||0;
@@ -850,6 +860,7 @@ function render(){
   else if(view==='shop') renderShop(M);
   else if(view==='team') renderTeam(M);
   else if(view==='school') renderSchool(M);
+  else if(view==='home') renderHome(M);
   else if(view==='settings') renderSettings(M);
   else if(view==='trip') renderTrip(M);
   if(busyD()&&['chores','tasks','notes','meals'].includes(view))M.insertAdjacentHTML('afterbegin',`<div class="emptyc loading" style="margin-bottom:1rem">⏳ Loading your family’s chores, to dos, notes and meals from Google…</div>`);
@@ -913,6 +924,8 @@ function renderSettings(M){
     <div class="chips"><button class="btn" data-f data-k="cyon" data-act="cycleToggle">${cfg.cycleOff?'Turn on':'Turn off'}</button></div></div>
   <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, 4 local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
     <div class="chips"><button class="btn" data-f data-k="camon" data-act="camToggle">${camsOn()?'Turn off':'Turn on'}</button><button class="btn" data-f data-k="camshow" data-act="camShow">Show now</button><button class="btn" data-f data-k="camedit" data-act="camEdit">Edit cameras</button></div></div>
+  <div class="card"><h3>Home cams</h3><p>${homeSet().host?`${(homeSet().cams||[]).map(esc).join(', ')||'No cameras listed yet'}. ${homeApp()?(homeOk?'This TV can see them: open the 🏠 Home cams tab.':'This screen can’t reach the computer that runs them. That is normal in another house.'):'They show only in the TV app (version 1.4 or newer), on the same home network as the cameras.'}`:'Show your own Wyze cameras in their own tab on the TVs in the same house. They need Wyze Bridge on a computer there that stays on (see home-cams in the README).'} The pictures stay on your home network.</p>
+    <div class="chips"><button class="btn" data-f data-k="homecams" data-act="homeEdit">${homeSet().host?'Edit':'Set up'}</button></div></div>
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
   </div>`;
@@ -1213,6 +1226,11 @@ const ACT={
   async inviteCopy(){toast(await copyText(inviteUrl())?'Link copied. Paste it into a text or email.':'Could not copy. Scan the code instead.')},
   camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
     v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
+  homePick(b){homeBig=b.dataset.n;render();const f=$('.hcams .hc');f&&f.focus()},
+  homeEdit(){const h=homeSet();form('Home cams',[{name:'host',label:'Address of the computer (like 192.168.1.50:5080)',value:h.host||''},{name:'code',label:'View code (the setup shows it)',value:h.code||''},{name:'cams',type:'textarea',label:'Camera names, one per line, as in the Wyze app',value:(h.cams||[]).join('\n')}],
+    v=>{const host=v.host.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+      if(host&&!/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:\d+$/.test(host)){toast('Use the home network address with its port, like 192.168.1.50:5080');return false}
+      data.homeCams={host,code:v.code.trim(),cams:v.cams.split('\n').map(x=>x.trim()).filter(Boolean)};change();homeCheck().then(()=>{if(view==='settings')render()})})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
   addTask(b){taskForm({member:b.dataset.m,title:'',due:''})},
   clearDone(b){data.tasks=data.tasks.filter(x=>!(x.member===b.dataset.m&&x.done));change()},
@@ -1786,6 +1804,28 @@ const CAMS_DEFAULT=[
 const CAMS_OLD='30 718 cam3_TSA 313 91 18 31 cam4_TSA';
 const camList=()=>{const L=data.cams;if(!L||!L.length||L.map(c=>c.url.replace(/^.*\/|\.jpg$/g,'')).join(' ')===CAMS_OLD)return CAMS_DEFAULT;
   return L.map(c=>c.name==='Tsawwassen ferry terminal'&&/cam3_TSA\.jpg$/.test(c.url)?CAM_SPRINGS:c)};
+/* 🏠 Home cams: the family's own cameras, through Wyze Bridge on a computer at home (home-cams/). data.homeCams={host,code,cams:[name]}.
+   Only the TV app can show them: it answers homecam/<camera> itself by asking that computer over the home network, so the
+   pictures never leave the house. homeOk: that computer answers now. The tab shows once it has answered on this screen, so a
+   TV in another house never gets it */
+const homeSet=()=>data.homeCams||{},homeApp=()=>!!(window.FPApp&&FPApp.homeCams);
+const homeTab=()=>homeApp()&&!!homeSet().host&&(homeSet().cams||[]).length>0&&(homeOk||cfg.homeSeen===homeSet().host);
+let homeOk=false,homeSeq=0,homeBig='';
+const homeId=n=>n.trim().replace(/ /g,'_').replace(/[^\w-]+/g,'').toLowerCase();   /* as Wyze Bridge names them */
+const homeSrc=n=>'homecam/'+encodeURIComponent(homeId(n))+'?t='+Date.now();
+async function homeCheck(){const h=homeSet(),q=++homeSeq,was=homeTab()+'|'+homeOk;if(!homeApp())return;let ok=false;
+  try{const on=!locked()&&h.host&&(h.cams||[]).length;FPApp.homeCams(on?h.host:'',on?h.code||'':'');
+    if(on)ok=(await fetch('homecam/?t='+Date.now())).ok}catch(e){}
+  if(q!==homeSeq)return;homeOk=ok;if(ok&&cfg.homeSeen!==h.host){cfg.homeSeen=h.host;saveLocal()}
+  if(was!==homeTab()+'|'+homeOk&&$('#modal').hidden)render()}
+function renderHome(M){const L=(homeSet().cams||[]).slice();
+  if(!homeApp()||!homeTab()){M.innerHTML='<div class="emptyc">The home cams show only in the TV app, on a TV in the same house. Set them up in ⚙ → 📷 Webcams and idle.</div>';return}
+  if(L.includes(homeBig))L.unshift(...L.splice(L.indexOf(homeBig),1));
+  /* a redraw while the same cameras are up keeps their pictures, so they don't blink */
+  const key=L.join('\n'),old=M.querySelector('.hcams');if(old&&old.dataset.key===key)return;
+  M.innerHTML=`<div class="hcams n${Math.min(L.length,5)}" data-key="${esc(key)}">${L.map(n=>`<button class="hc wait" data-f data-k="hc-${esc(homeId(n))}" data-act="homePick" data-n="${esc(n)}"><img src="${homeSrc(n)}" alt="" onload="this.parentNode.className='hc'" onerror="this.parentNode.className='hc bad'"><span class="nm">${esc(n)}</span></button>`).join('')}</div>`}
+/* a new picture every 10 s while the tab is up; one still on its way is left to finish */
+setInterval(()=>{if(view!=='home'||document.hidden||!$('#cams').hidden)return;document.querySelectorAll('.hcams img').forEach(i=>{if(i.complete)i.src=homeSrc(i.closest('.hc').dataset.n)})},10e3);
 const camsOn=()=>!data.camsOff&&camList().length>0;
 const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
 let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
@@ -1795,6 +1835,7 @@ function camsOpen(){if(locked())return;const el=$('#cams'),L=camList(),n=Math.ma
   el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
   el.hidden=false;clearInterval(camRefresh);camRefresh=setInterval(()=>{el.querySelectorAll('img').forEach(i=>i.src=src(i.dataset.u));const k=el.querySelector('.clk');if(k)k.textContent=hm(new Date())},30e3);
   clearTimeout(camTimer);camTimer=setTimeout(camsClose,camCfg().show*1000)}
+setTimeout(homeCheck,4e3);setInterval(homeCheck,120e3);
 function camsClose(){const el=$('#cams');if(el.hidden)return;el.hidden=true;el.innerHTML='';clearInterval(camRefresh);clearTimeout(camTimer);idleSince=Date.now();cyReset()}
 function activity(){idleSince=Date.now();cyReset();if(!$('#cams').hidden){camsClose();return true}return false}
 /* a key while the cameras show only brings the planner back */
@@ -1821,7 +1862,7 @@ let cyAt=Date.now(),cyRide=0,cyNext='';
 function cyOff(){const e=$('#cyc');if(!e.hidden){e.hidden=true;e.innerHTML=''}}
 function cyReset(){cyAt=Date.now();cyOff()}
 /* a tab with nothing on it is not worth a turn */
-const cyHas=k=>k==='settings'?false:k==='chores'?data.chores.length>0:k==='tasks'?data.tasks.some(x=>!x.done):k==='notes'?data.notes.length>0:
+const cyHas=k=>k==='settings'?false:k==='home'?homeOk:k==='chores'?data.chores.length>0:k==='tasks'?data.tasks.some(x=>!x.done):k==='notes'?data.notes.length>0:
   k==='team'?!!cfg.backend&&ts.items.some(tsShown):k==='school'?!!cfg.backend&&sc.items.some(x=>disShown('school',x)):k==='shop'?!!cfg.backend&&groc.items.length>0:true;
 function cyPick(){const n=VIEWS.length,i=VIEWS.findIndex(v=>v[0]===view),from=view==='settings'?-1:i;
   for(let j=1;j<=n;j++){const v=VIEWS[(from+j+n)%n];if(cyHas(v[0]))return v}return VIEWS[0]}
