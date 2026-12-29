@@ -1720,17 +1720,19 @@ document.addEventListener('keydown',e=>{
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault();if(el.dataset.act==='evOpen'&&!e.repeat)el.click()}}
 });
 /* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
-/* two pages of 4, taking turns (DriveBC + BC Ferries still images, refreshed every 30 s) */
+/* two pages of 4, taking turns (still images from DriveBC, Tsawwassen Springs and BC Ferries, refreshed every 30 s) */
+const CAM_SPRINGS={name:'Tsawwassen Springs golf course',url:'https://camera.tsawwassensprings.ca/axis-cgi/jpg/image.cgi?resolution=800x600'};
 const CAMS_DEFAULT=[
   {name:'Massey Tunnel (Deas)',url:'https://www.drivebc.ca/images/30.jpg'},
   {name:'Hwy 17 at 52 St, Tsawwassen',url:'https://www.drivebc.ca/images/718.jpg'},
-  {name:'Tsawwassen ferry terminal',url:'https://ccimg.bcferries.com/cc/support/terminals/cam3_TSA.jpg'},
+  CAM_SPRINGS,
   {name:'Mud Bay, Boundary Bay',url:'https://www.drivebc.ca/images/313.jpg'},
   {name:'Alex Fraser Bridge',url:'https://www.drivebc.ca/images/91.jpg'},
   {name:'Lions Gate Bridge',url:'https://www.drivebc.ca/images/18.jpg'},
   {name:'Massey Tunnel south approach',url:'https://www.drivebc.ca/images/31.jpg'},
   {name:'Tsawwassen ferry berths',url:'https://ccimg.bcferries.com/cc/support/terminals/cam4_TSA.jpg'}];
-const camList=()=>data.cams&&data.cams.length?data.cams:CAMS_DEFAULT;
+/* a list saved in ⚙ before the ferry terminal cam was swapped out still holds it under its old name: show the golf course there too */
+const camList=()=>data.cams&&data.cams.length?data.cams.map(c=>c.name==='Tsawwassen ferry terminal'&&/cam3_TSA\.jpg$/.test(c.url)?CAM_SPRINGS:c):CAMS_DEFAULT;
 const camsOn=()=>!data.camsOff&&camList().length>0;
 const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
 let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
