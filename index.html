@@ -267,9 +267,9 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 #lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
 .lcard input.code{font-size:1.8rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.lcard input.code::placeholder{opacity:.4}.inv p.bigcode{font-size:2.6rem;font-weight:800;letter-spacing:.1em;color:var(--txt);margin:.3rem 0;white-space:nowrap}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
-.trip .twxs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
+.trip .twxs{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:.6rem;margin:.6rem 0}
 .twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
-.twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:var(--rain);font-weight:700}
+.twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:var(--rain);font-weight:700}.twx small.wkn{color:var(--txt);font-weight:700}
 .tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
 @media (min-width:761px){.trip [data-f]{scroll-margin-top:13rem}}
 .trgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:.5rem}
@@ -904,8 +904,9 @@ function renderSettings(M){
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
-/* ---------- road trip page: DriveBC cameras and reports in driving order, Tsawwassen → Hwy 1 → Hope → Coquihalla (Hwy 5) → 97C → Kelowna → Hwy 33 → Big White.
+/* ---------- road trip pages: DriveBC cameras and reports in driving order; TRIPS below lists the drives.
    ⇄ flips everything to the drive home. Ids from DriveBC's camera list. */
+/* Big White: Tsawwassen → Hwy 1 → Hope → Coquihalla (Hwy 5) → 97C → Kelowna → Hwy 33 */
 const TRIP_CAMS=[[718,'Tsawwassen','Hwy 17 · start'],[1123,'Hwy 1 at 216 St','Langley'],[269,'Clearbrook','Hwy 1 · Abbotsford'],[204,'McCallum Rd','Hwy 1 · Abbotsford east'],
   [1096,'Vedder Canal','Hwy 1 · Chilliwack'],[240,'Bridal Falls','Hwy 1 · east of Chilliwack'],[241,'Hope','Hwy 1 / Hwy 7 junction'],
   [675,'Box Canyon','Hwy 5 · south of the summit'],[2,'Great Bear Snowshed','Hwy 5 · 980 m'],[379,'Zopkios','Hwy 5 · near the summit'],[685,'Coquihalla Summit','Hwy 5 · 1244 m'],
@@ -922,7 +923,32 @@ function onRoute(e){const p=evPt(e),rd=(e.roads||[]).map(r=>r.name||'').join(' '
   if(/Highway 17(?![0-9A-Z])/.test(rd))return p.lon<-122.75&&p.lat<49.2;
   if(/Highway 97(?![0-9A-Z])/.test(rd))return p.lat>49.78&&p.lat<49.95&&p.lon<-119.4;
   if(/Highway 33/.test(rd))return p.lat>49.6&&p.lat<49.9;return false}
-const trip={wx:null,ev:null,at:0,err:'',work:false};
+/* Jericho and Squamish share the drive to the Oak St Bridge: Hwy 17 → 17A → 99 through the tunnel */
+const TRIP_CITY=[[717,'Hwy 17 at 52 St','Tsawwassen · looking east'],[727,'Ladner','Hwy 17A · at Ladner Trunk Rd'],[31,'Tunnel south approach','Hwy 99 · Massey Tunnel'],[30,'Massey Tunnel (Deas)','Hwy 99 · south end'],
+  [29,'Steveston Hwy','Hwy 99 · north end of the tunnel'],[309,'Cambie Rd','Hwy 99 · Richmond'],[70,'Oak St Bridge','Oak St at 70 Ave · looking south']];
+const evPts=e=>{const o=[],w=c=>{if(Array.isArray(c))typeof c[0]==='number'?o.push({lon:+c[0],lat:+c[1]}):c.forEach(w)};w(e.geography&&e.geography.coordinates);return o};
+/* a long report counts when any part of it is on the route; far = the drive goes on past Vancouver to Squamish */
+function onCity(e,far){const rd=(e.roads||[]).map(r=>r.name||'').join(' '),d=String(e.description||''),is=n=>new RegExp('Highway '+n+'(?![0-9A-Z])').test(rd);
+  return evPts(e).some(p=>is('17')&&p.lat<49.065&&p.lon<-123.03||is('17A')||is('99')&&p.lat>49.095&&p.lat<(far?49.76:49.24)&&p.lon<-123.045
+    ||far&&is('1')&&p.lat>49.32&&p.lon<-123.115
+    ||/Other Roads/.test(rd)&&(p.lat>49.19&&p.lat<49.3&&p.lon<-123.11&&/Oak St|Granville|Marine Dr|41st|4th Ave|Dunbar|Alma|Discovery/i.test(d)
+      ||far&&p.lat>49.28&&p.lon<-123.11&&/Highway (1|99)(?!\d)|Lions Gate|Georgia St|Causeway|Taylor Way|Marine Dr/i.test(d)))}
+/* one entry per drive. kn: wind in knots at the water; snow: always show the snow line; ord: which way the reports sort */
+const TRIPS={
+  bigwhite:{icon:'🏔',menu:'Drive to Big White (Coquihalla)',stops:['Tsawwassen','Coquihalla','Kelowna','Big White'],there:'Drive up instead',snow:true,cams:TRIP_CAMS,wx:TRIP_WX,bbox:'-123.2,48.95,-118.8,50.3',on:onRoute,ord:'lon'},
+  jericho:{icon:'⛵',menu:'Drive to Jericho Sailing Centre',stops:['Tsawwassen','Massey Tunnel','Oak St Bridge','Jericho Sailing Centre'],there:'Drive there instead',
+    cams:[...TRIP_CITY.slice(0,5),[1115,'Blundell Rd','Hwy 99 · Richmond'],...TRIP_CITY.slice(5)],
+    wx:[{n:'Tsawwassen',lat:49.01,lon:-123.08},{n:'Richmond',lat:49.17,lon:-123.09},{n:'Vancouver',lat:49.25,lon:-123.13},{n:'Jericho Beach',lat:49.277,lon:-123.2,kn:true}],
+    bbox:'-123.3,48.95,-122.95,49.3',on:e=>onCity(e,false),ord:'lat'},
+  squamish:{icon:'🧗',menu:'Drive to Squamish (Sea to Sky)',stops:['Tsawwassen','Massey Tunnel','Lions Gate','Horseshoe Bay','Squamish'],there:'Drive there instead',
+    cams:[...TRIP_CITY,[19,'Georgia St','Stanley Park · looking downtown'],[18,'Lions Gate Bridge','North end · looking south'],[21,'Taylor Way','At Marine Dr'],[662,'Hwy 1 at Taylor Way','West Vancouver · looking west'],[1070,'Horseshoe Bay','Hwy 99 · at Hwy 1'],
+      [765,'Lions Bay','Hwy 99 · looking north'],[180,'Furry Creek','Hwy 99 · 12 km south of Squamish'],[521,'Britannia Beach','Hwy 99 · looking north'],[1063,'Squamish','Hwy 99 at Valley Dr']],
+    wx:[{n:'Tsawwassen',lat:49.01,lon:-123.08},{n:'Vancouver',lat:49.25,lon:-123.13},{n:'Horseshoe Bay',lat:49.375,lon:-123.27},{n:'Lions Bay',lat:49.457,lon:-123.237},{n:'Britannia Beach',lat:49.624,lon:-123.206},{n:'Squamish',lat:49.695,lon:-123.155,kn:true}],
+    bbox:'-123.4,48.95,-122.95,49.8',on:e=>onCity(e,true),ord:'lat'}};
+/* what is loaded, kept per drive so switching between them doesn't mix or reload */
+const tripSt={},tripOf=id=>tripSt[id]||(tripSt[id]={id,wx:null,ev:null,at:0,err:'',work:false});
+let trip=tripOf('bigwhite');
+const tripBack=()=>!!(cfg.tripBack||{})[trip.id];
 /* red = DriveBC calls it major, or the road is closed */
 const evMajor=e=>/MAJOR/.test(e.severity||'')||(e.roads||[]).some(r=>r.state==='CLOSED');
 const evIcon=e=>(e.roads||[]).some(r=>r.state==='CLOSED')?'⛔':e.event_type==='CONSTRUCTION'?'🚧':evMajor(e)?'⚠️':e.event_type==='WEATHER_CONDITION'||/snow|ice|icy|slip|slush|fog|frost/i.test(e.description||'')?'❄️':'⚠️';
@@ -946,7 +972,7 @@ function condRow([road,L]){if(L.length<2)return evRow(L[0]);const seen=new Map()
   L.forEach(e=>evParts(e).what.split(/, | and /).forEach(x=>seen.set(x.toLowerCase(),x)));
   const all=[...seen.keys()].sort((a,b)=>condRank(a)-condRank(b)).join(', ');
   return `<button class="tevr" data-f data-k="trc-${esc(road)}" data-act="tripCond" data-r="${esc(road)}"><span class="ti">❄️</span><span class="tb"><b>${road?esc(road)+' · ':''}${esc(all[0].toUpperCase()+all.slice(1))}</b><small>${L.length} stretches</small></span><span class="tmore">›</span></button>`}
-function tripCondOpen(road,k){const L=(cfg.tripRev?trip.ev.slice().reverse():trip.ev).filter(e=>isCond(e)&&((e.roads||[])[0]?.name||'')===road);if(!L.length)return;
+function tripCondOpen(road,k){const L=(tripBack()?trip.ev.slice().reverse():trip.ev).filter(e=>isCond(e)&&((e.roads||[])[0]?.name||'')===road);if(!L.length)return;
   trModal('#ffb020',`<div class="et">❄️ ${esc(road||'Road conditions')}</div>${L.map(e=>{const p=evParts(e),u=/Last update: (.*?\d\s*[ap]m)/i.exec(p.full);return `<p><b>${esc(p.what)}</b><br>${[p.where,p.more].filter(Boolean).map(esc).join('. ')}${u?`<br><small>Updated ${esc(u[1])}</small>`:''}</p>`}).join('')}`,k)}
 /* red first, then road conditions, then the routine road work folded into one line */
 function tripReports(ord){const L=ord(trip.ev),red=L.filter(evMajor),rest=L.filter(e=>!evMajor(e)),cond=rest.filter(e=>e.event_type!=='CONSTRUCTION'),work=rest.filter(e=>e.event_type==='CONSTRUCTION'),g=a=>a.length?`<div class="trgrid">${a.map(evRow).join('')}</div>`:'';
@@ -959,23 +985,24 @@ function trModal(c,html,k){const M=$('#modal');modalReturn=k||'';
   M.innerHTML=`<form class="evd trd" style="--c:${c}">${html}<div class="mbtns"><button type="button" class="btn" data-f data-k="evd-close">Close</button></div></form>`;
   M.hidden=false;M.querySelector('form').addEventListener('submit',x=>x.preventDefault());M.onclick=x=>{if(x.target===M)close()};
   const b=M.querySelector('button');b.addEventListener('click',close);b.focus({preventScroll:true})}
-function loadTrip(force){if(!force&&Date.now()-trip.at<10*60e3)return;trip.at=Date.now();
-  const q='latitude='+TRIP_WX.map(x=>x.lat).join(',')+'&longitude='+TRIP_WX.map(x=>x.lon).join(',');
-  fetch('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&hourly=snowfall&forecast_days=2&timezone=America%2FVancouver')
-    .then(r=>r.json()).then(j=>{trip.wx=Array.isArray(j)?j:[j];if(view==='trip')render()}).catch(()=>{trip.err='Can’t load the mountain forecast right now.';if(view==='trip')render()});
+function loadTrip(){const t=trip,T=TRIPS[t.id];if(Date.now()-t.at<10*60e3)return;t.at=Date.now();
+  const show=()=>{if(view==='trip'&&trip===t)render()},q='latitude='+T.wx.map(x=>x.lat).join(',')+'&longitude='+T.wx.map(x=>x.lon).join(',');
+  fetch('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&hourly=snowfall,precipitation&forecast_days=2&timezone=America%2FVancouver')
+    .then(r=>r.json()).then(j=>{const L=Array.isArray(j)?j:[j];if(!L[0]||!L[0].daily)throw 0;t.wx=L;show()}).catch(()=>{t.err='Can’t load the forecast right now.';show()});
   /* DriveBC road events (closures, incidents, chain-ups) from the BC Open511 feed */
-  fetch('https://api.open511.gov.bc.ca/events?format=json&status=ACTIVE&bbox=-123.2,48.95,-118.8,50.3&limit=500')
-    .then(r=>r.json()).then(j=>{trip.ev=(j.events||[]).filter(onRoute).sort((a,b)=>((evPt(a)||{}).lon||0)-((evPt(b)||{}).lon||0));if(view==='trip')render()})
-    .catch(()=>{trip.ev='err';if(view==='trip')render()})}
-function renderTrip(M){loadTrip();const rev=!!cfg.tripRev,ord=a=>rev?a.slice().reverse():a;const src=id=>`https://www.drivebc.ca/images/${id}.jpg?t=${Math.floor(Date.now()/3e5)}`;
-  const wx=trip.wx?ord(TRIP_WX.map((p,i)=>[p,i])).map(([p,i])=>{const w=trip.wx[i];if(!w||!w.daily)return '';const d=w.daily,c=w.current||{},h=(w.hourly&&w.hourly.snowfall||[]),now=new Date().getHours(),snow12=Math.round(h.slice(now,now+12).reduce((a,b)=>a+(b||0),0)*10)/10;
+  fetch('https://api.open511.gov.bc.ca/events?format=json&status=ACTIVE&bbox='+T.bbox+'&limit=500')
+    .then(r=>r.json()).then(j=>{t.ev=(j.events||[]).filter(T.on).sort((a,b)=>((evPt(a)||{})[T.ord]||0)-((evPt(b)||{})[T.ord]||0));show()})
+    .catch(()=>{t.ev='err';show()})}
+function renderTrip(M){loadTrip();const T=TRIPS[trip.id],rev=tripBack(),ord=a=>rev?a.slice().reverse():a;const src=id=>`https://www.drivebc.ca/images/${id}.jpg?t=${Math.floor(Date.now()/3e5)}`;
+  const wx=trip.wx?ord(T.wx.map((p,i)=>[p,i])).map(([p,i])=>{const w=trip.wx[i];if(!w||!w.daily)return '';const d=w.daily,c=w.current||{},H=w.hourly||{},now=new Date().getHours(),next12=h=>Math.round((h||[]).slice(now,now+12).reduce((a,b)=>a+(b||0),0)*10)/10,snow12=next12(H.snowfall),snow2=Math.round(d.snowfall_sum[1]*10)/10,
+      dir=['N','NE','E','SE','S','SW','W','NW'][Math.round((c.wind_direction_10m||0)/45)%8],kn=v=>Math.round((v||0)/1.852);
     return `<div class="twx"><b>${esc(p.n)}</b><div class="tnow">${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°</div><small>Today ${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}° · 💧${d.precipitation_probability_max[0]||0}%</small>
-      <small class="${snow12>=2?'snowy':''}">❄ ${snow12} cm next 12 h · tomorrow ${Math.round(d.snowfall_sum[1]*10)/10} cm</small><small>💨 ${Math.round(c.wind_speed_10m||0)} km/h</small></div>`}).join(''):`<div class="emptyc">${trip.err||'⏳ Loading mountain forecast…'}</div>`;
+      ${T.snow||snow12||snow2?`<small class="${snow12>=2?'snowy':''}">❄ ${snow12} cm next 12 h · tomorrow ${snow2} cm</small>`:`<small>☔ ${next12(H.precipitation)} mm next 12 h</small>`}${p.kn?`<small class="wkn">💨 ${dir} ${kn(c.wind_speed_10m)} knots, gusts ${kn(c.wind_gusts_10m)}</small>`:`<small>💨 ${Math.round(c.wind_speed_10m||0)} km/h</small>`}</div>`}).join(''):`<div class="emptyc">${trip.err||'⏳ Loading forecast…'}</div>`;
   const ev=trip.ev==='err'?'<div class="tev0">Road reports didn’t load here. Check <b>drivebc.ca</b> before you go.</div>':!trip.ev?'<div class="tev0">⏳ Loading DriveBC road reports…</div>'
     :trip.ev.length?tripReports(ord):'<div class="tev0">✅ No DriveBC road events on the route right now.</div>';
-  M.innerHTML=`<div class="trip"><div class="wkbar"><button class="btn" data-f data-k="trback" data-act="go" data-v="today">‹ Back</button><b>🏔 ${rev?'Big White → Kelowna → Coquihalla → Tsawwassen':'Tsawwassen → Coquihalla → Kelowna → Big White'}</b><button class="btn pri" data-f data-k="trrev" data-act="tripRev">⇄ ${rev?'Drive up instead':'Drive home instead'}</button><button class="btn" data-f data-k="trlocal" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="trre" data-act="tripRefresh">🔄 Refresh</button></div>
-    <div class="twxs">${wx}</div><div class="tevs">${ev}</div>
-    <div class="tcams">${ord(TRIP_CAMS).map(([id,n,s],i)=>`<figure data-f data-k="tc-${id}" tabindex="-1"><span class="no">${i+1}</span><img src="${src(id)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(n)}<small>${esc(s)}</small></figcaption></figure>`).join('')}</div>
+  M.innerHTML=`<div class="trip"><div class="wkbar"><button class="btn" data-f data-k="trback" data-act="go" data-v="today">‹ Back</button><b>${T.icon} ${ord(T.stops).join(' → ')}</b><button class="btn pri" data-f data-k="trrev" data-act="tripRev">⇄ ${rev?T.there:'Drive home instead'}</button><button class="btn" data-f data-k="trlocal" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="trre" data-act="tripRefresh">🔄 Refresh</button></div>
+    <div class="twxs" style="--n:${T.wx.length}">${wx}</div><div class="tevs">${ev}</div>
+    <div class="tcams">${ord(T.cams).map(([id,n,s],i)=>`<figure data-f data-k="tc-${id}" tabindex="-1"><span class="no">${i+1}</span><img src="${src(id)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(n)}<small>${esc(s)}</small></figcaption></figure>`).join('')}</div>
     <p class="hint">DriveBC cameras update every 15–30 minutes. Forecast: Open-Meteo for each spot along the drive. Always check drivebc.ca before you leave.</p></div>`}
 /* ---------- TeamSnap: coach messages and schedule changes, read by the Google script from TeamSnap's emails ---------- */
 const ts={items:[],at:0,err:'',busy:false};
@@ -1150,10 +1177,10 @@ const ACT={
   tripEv(b){const e=trip.ev&&trip.ev[+b.dataset.i];if(e)tripEvOpen(e,b.dataset.k)},
   tripCond(b){if(Array.isArray(trip.ev))tripCondOpen(b.dataset.r,b.dataset.k)},
   tripWork(){trip.work=!trip.work;render()},
-  tripRev(){cfg.tripRev=!cfg.tripRev;saveLocal();render()},
+  tripRev(){cfg.tripBack={...cfg.tripBack,[trip.id]:!tripBack()};saveLocal();render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
-    M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Drive to Big White (Coquihalla)</button></div>`;
-    M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('trip')};
+    M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button>${Object.entries(TRIPS).map(([id,t])=>`<button class="gi" data-f data-k="cm-${id}" data-cm="${id}">${t.icon} ${t.menu}</button>`).join('')}</div>`;
+    M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else{trip=tripOf(x.dataset.cm);go('trip')}};
     M.querySelector('.gi').focus()},
   starValue(){form('Money per star',[{name:'v',type:'number',step:'0.01',min:0,label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{if(v.v===''){toast('Type an amount, or 0 for no money');return false}const n=r2(Math.max(0,+v.v||0));data.starValue=n;change();toast('⭐ = '+money(n))})},
   starStep(b){data.starValue=r2(Math.max(0,starVal()+ +b.dataset.d));change()},
