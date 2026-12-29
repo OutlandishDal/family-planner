@@ -23,6 +23,14 @@ Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on anot
 
 A loading screen shows until there is something to see: right away when this screen has the lists saved, otherwise after the first download from Google (12 seconds at most).
 
+### When nobody is using it
+
+After 45 seconds without a button press, a TV or computer screen moves on to the next tab, and keeps going around. For the last 15 seconds a character crosses the bottom of the screen (hockey player, snowboarders, sailboat, windsurfer, road trip car) towards a sign that names the next tab. Any button, tap or mouse move stops it and starts the 45 seconds again.
+
+- Tabs with nothing on them are skipped. An open window or menu stops the changes. Settings and the road trip pages stay up for 5 minutes first.
+- The webcams still come on after their own idle time, and the tabs carry on when they close.
+- Turn it off for one screen in ⚙ → 📷 Webcams and idle.
+
 ## Remote control
 
 Arrow keys move between items, OK ticks a chore or to do, Back closes a window and then returns to the tabs. On the tab row, Left/Right switch tabs. Number keys 1 to 6 jump straight to a tab. On the Tasks tab, ✎ edits a to do.
