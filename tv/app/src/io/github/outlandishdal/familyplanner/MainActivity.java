@@ -14,6 +14,7 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -93,6 +94,11 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                return u.startsWith(HomeCams.PREFIX) ? HomeCams.answer(r.getUrl()) : null;
+            }
+            @Override
             public void onPageFinished(WebView v, String url) { if (!failed) pendingLink = null; v.requestFocus(); }
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
@@ -145,10 +151,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
 
-    /** window.FPApp in the page. ⚙ > Exit Family Planner closes the app (open it again from the TV's apps). */
+    /** window.FPApp in the page. homeCams: where the cameras' computer is. ⚙ > Exit Family Planner closes the app (open it again from the TV's apps). */
     public static class Bridge {
         private final Activity a;
         Bridge(Activity a) { this.a = a; }
+        @JavascriptInterface public void homeCams(String host, String code) { HomeCams.set(host, code); }
         @JavascriptInterface public void exit() { a.runOnUiThread(new Runnable() { public void run() { a.finish(); } }); }
     }
 }
