@@ -17,11 +17,19 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
 | 🎒 School | Summaries of the last 30 days of school emails, one column per kid (see "School emails") |
 | 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
-| ⚙ | Family members, Google connection, which calendar belongs to whom, phone QR code |
+| ⚙ | Family members, what each ⭐ is worth in dollars, Google connection, which calendar belongs to whom, phone QR code |
 
 Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on another tab.
 
 A loading screen shows until there is something to see: right away when this screen has the lists saved, otherwise after the first download from Google (12 seconds at most).
+
+### When nobody is using it
+
+After 45 seconds without a button press, a TV or computer screen moves on to the next tab, and keeps going around. The whole time, a bar fills along the bottom and a character crosses it twice (hockey player, snowboarders, sailboat, windsurfer, road trip car) towards a sign that names the next tab. Any button, tap or mouse move starts the 45 seconds again.
+
+- Tabs with nothing on them are skipped. An open window or menu stops the changes. Settings and the road trip pages stay up for 5 minutes first.
+- The webcams still come on after their own idle time, and the tabs carry on when they close.
+- Turn it off for one screen in ⚙ → 📷 Webcams and idle.
 
 ## Remote control
 
