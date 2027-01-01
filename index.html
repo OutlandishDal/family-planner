@@ -695,7 +695,7 @@ const eachDoes=c=>!c.share&&peopleOf(c).length>1;
 const choresOn=(d,mid)=>data.chores.filter(c=>(mid?peopleOf(c).includes(mid):!c.member)&&dueOn(c,d));
 /* stars possible this week, % earned, and the allowance that buys */
 const r2=n=>Math.round(n*100)/100;
-function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{const P=peopleOf(c);if(P.includes(mid)&&dueOn(c,d))s+=perTime(c)*timesOf(c)/(together(c)?P.length:1)})}return r2(s)}
+function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{const P=peopleOf(c);if(!timed(c)&&P.includes(mid)&&dueOn(c,d))s+=perTime(c)*timesOf(c)/(together(c)?P.length:1)})}return r2(s)}
 const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
 /* % counts only chores due up to today (a kid who is caught up sees 100%); the dollars count against the whole week */
 function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upTo=today>6?null:today<0?-1:today;
@@ -711,12 +711,17 @@ const earns=m=>m.earns!=null?m.earns==='1'||m.earns===true:+m.allowance>0;
    doneList gives it as a list of groups: [['a']], [['a'],['b']] (both get full stars) or [['a','b']] (split). */
 const doneList=(c,d)=>{const v=data.choreDone[choreKey(d,c)];return (v==null||v===0||v===''?[]:Array.isArray(v)?v:[typeof v==='string'?v:1]).map(x=>(Array.isArray(x)?x:[x]).map(y=>y===1?c.member:y)).filter(g=>g.length)};
 function setDone(c,day,list){const k=day+'|'+c.id,l=list.filter(g=>g.length).map(g=>g.length===1?g[0]:g);if(l.length)data.choreDone[k]=l;else delete data.choreDone[k];change()}
-const timesOf=c=>Math.max(1,+c.times||1);
+/* a chore paid by the time worked: c.mins minutes earn c.pts stars. Each entry in the box is one such stretch, so 30 minutes at 10 is 3 entries. */
+const timed=c=>+c.mins>0;
+const minsBy=(c,d,mid)=>(mid?timesBy(c,d,mid):doneList(c,d).length)*c.mins;
+const hrs=n=>n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60:'');
+const PTS=[1,2,3,4,5];
+const timesOf=c=>timed(c)?1:Math.max(1,+c.times||1);
 /* how many entries finish the day: when several people each do it, everyone's times count */
 const needOf=c=>timesOf(c)*(eachDoes(c)?peopleOf(c).length:1);
 const timesBy=(c,d,mid)=>doneList(c,d).filter(g=>g.includes(mid)).length;
 /* finished for one person's column */
-const doneFor=(c,d,mid)=>doneList(c,d).length>=needOf(c)||(eachDoes(c)&&timesBy(c,d,mid)>=timesOf(c));
+const doneFor=(c,d,mid)=>timed(c)?(eachDoes(c)?timesBy(c,d,mid):doneList(c,d).length)>0:doneList(c,d).length>=needOf(c)||(eachDoes(c)&&timesBy(c,d,mid)>=timesOf(c));
 /* stars for one time: the full stars each time, or the stars split across the times */
 const perTime=c=>(c.pts||1)/(c.split&&timesOf(c)>1?timesOf(c):1);
 function starsRaw(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{doneList(c,d).forEach(g=>{if(g.includes(mid))s+=perTime(c)/g.length})})}return s}
@@ -738,7 +743,7 @@ function payHtml(now){
     return `<span class="btn pi" style="--c:${m.color}">${nm}${e.a?`<small>${e.min&&e.st<e.min?`Needed ${e.min} ⭐, no pay`:'Nothing to pay'}</small>`:''}</span>`}).join('');
   return `<div class="pay"><div class="ph">${payOff?(payOff+1)+' weeks ago':'Last week'} · ${fmt(ws)} – ${fmt(addD(ws,6))}<small>${owed?money(owed)+' left to pay':paid?'✅ Everyone is paid':'Nothing to pay'}</small></div>${items}
     ${first<dkey(ws)?'<button class="btn pg" data-f data-k="payprev" data-act="payWeek" data-d="1">‹ Earlier</button>':''}${payOff?'<button class="btn pg" data-f data-k="paynext" data-act="payWeek" data-d="-1">Later ›</button>':''}</div>`}
-const boxIcons=(c,d)=>doneList(c,d).map(g=>g.map(x=>g.length===1&&x===c.member&&!eachDoes(c)?'✓':who(x).emoji).join('')).join('');
+const boxIcons=(c,d)=>timed(c)?[...new Set(doneList(c,d).flat())].map(x=>who(x).emoji).join(''):doneList(c,d).map(g=>g.map(x=>g.length===1&&x===c.member&&!eachDoes(c)?'✓':who(x).emoji).join('')).join('');
 const isSplit=(c,d)=>doneList(c,d).some(g=>g.length>1);
 
 /* ---------- views ---------- */
@@ -842,7 +847,7 @@ function render(){
     M.innerHTML=`<div class="chwrap"><div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${r2(e.min-e.st)} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)}${e.min&&e.st<e.min?` · unlocks at ${e.min} ⭐`:' earned'}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     ${payHtml(ws)}
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}"><span class="dl">${DN[d.getDay()]}</span> ${d.getDate()}</th>`).join('')}</tr>
-    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${eachDoes(c)||together(c)?peopleOf(c).map(x=>who(x).emoji+' '+esc(who(x).name)).join(' + '):m.emoji+' '+esc(m.name)} · ${c.pts||1}⭐${together(c)?' shared':eachDoes(c)?' per person':''}${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${doneList(c,d).length?' on':''}${doneList(c,d).flat().length>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${needOf(c)>1&&doneList(c,d).length<needOf(c)&&(dueOn(c,d)||doneList(c,d).length)?`<small>${doneList(c,d).length}/${needOf(c)}</small>`:isSplit(c,d)?'<small>split</small>':''}</button></td>`).join('')}</tr>`).join('')}
+    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${eachDoes(c)||together(c)?peopleOf(c).map(x=>who(x).emoji+' '+esc(who(x).name)).join(' + '):m.emoji+' '+esc(m.name)} · ${c.pts||1}⭐${timed(c)?` per ${c.mins} min`:together(c)?' shared':eachDoes(c)?' per person':''}${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${doneList(c,d).length?' on':''}${(timed(c)?new Set(doneList(c,d).flat()).size:doneList(c,d).flat().length)>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${timed(c)?(doneList(c,d).length?`<small>${hrs(minsBy(c,d))}</small>`:''):needOf(c)>1&&doneList(c,d).length<needOf(c)&&(dueOn(c,d)||doneList(c,d).length)?`<small>${doneList(c,d).length}/${needOf(c)}</small>`:isSplit(c,d)?'<small>split</small>':''}</button></td>`).join('')}</tr>`).join('')}
     </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>${payAny(ws)&&(payOpen||!payShown(ws))?` <button class="btn" data-f data-k="paypast" data-act="payPast">💵 ${payOpen?'Hide past pay':'Past pay'}</button>`:''}</div>`;
     {const s=M.querySelector('.score');if(s)M.style.setProperty('--sh',(s.offsetHeight-10)+'px')}
   }
@@ -866,7 +871,7 @@ function render(){
   if(back)back.focus({preventScroll:false});else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
 }
 function choreItem(c,d,mid){const L=doneList(c,d),T=timesOf(c),n=eachDoes(c)?Math.min(T,timesBy(c,d,mid)):L.length,on=doneFor(c,d,mid),P=peopleOf(c),icons=!c.member||T>1||P.length>1||L.some(g=>g.length>1||g[0]!==mid);
-  return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}-${mid}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}" data-m="${mid}"><span class="box">${on?'✓':n?n:''}</span><span class="lbl">${esc(c.title)}${T>1?` <small>${n}/${T}</small>`:''}${together(c)?` <small>with ${P.filter(x=>x!==mid).map(x=>esc(who(x).name)).join(' + ')}</small>`:''}</span><span class="sub">${icons?boxIcons(c,d)+' ':''}${c.pts||1} ⭐${together(c)?' shared':''}</span></button>`}
+  return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}-${mid}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}" data-m="${mid}"><span class="box">${on?'✓':n?n:''}</span><span class="lbl">${esc(c.title)}${timed(c)&&on?` <small>${hrs(minsBy(c,d,eachDoes(c)?mid:''))}</small>`:''}${T>1?` <small>${n}/${T}</small>`:''}${together(c)?` <small>with ${P.filter(x=>x!==mid).map(x=>esc(who(x).name)).join(' + ')}</small>`:''}</span><span class="sub">${icons?boxIcons(c,d)+' ':''}${timed(c)&&on?r2(L.filter(g=>!eachDoes(c)||g.includes(mid)).length*c.pts)+' ⭐':(c.pts||1)+' ⭐'+(timed(c)?` / ${c.mins} min`:together(c)?' shared':'')}</span></button>`}
 function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new Date());let s='';
   let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
   const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
@@ -886,7 +891,7 @@ function headerQr(){const el=$('#hqr');if(!el)return;if(TOUCH){el.hidden=true;re
 function starCard(){const v=starVal(),E=data.members.filter(earns);
   return `<div class="card"><h3>Money per star</h3><p>What each ⭐ is worth when chores are paid.</p>
     <div class="starv"><button class="btn" data-f data-k="starm" data-act="starStep" data-d="-0.25" aria-label="25 cents less">− 25¢</button><b>⭐ = ${money(v)}</b><button class="btn" data-f data-k="starp" data-act="starStep" data-d="0.25" aria-label="25 cents more">+ 25¢</button><button class="btn" data-f data-k="starv" data-act="starValue">Type an amount</button></div>
-    <p>${v?`A chore pays: ${[1,2,3,5].map(n=>`${n}&nbsp;⭐&nbsp;${money(n*v)}`).join(' · ')}`:'At $0, stars are counted but no money is paid.'}</p>
+    <p>${v?`A chore pays: ${PTS.map(n=>`${n}&nbsp;⭐&nbsp;${money(n*v)}`).join(' · ')}`:'At $0, stars are counted but no money is paid.'}</p>
     <p class="hint">${E.length?`Paid for stars: ${E.map(m=>esc(m.name)).join(', ')}.`:'Nobody is set to earn money yet.'} Change who under 👪 Family members. Weeks already marked paid keep their amount. This week and any unpaid weeks use the new one.</p></div>`}
 function renderSettings(M){
   const phoneUrl=editUrl();
@@ -1156,6 +1161,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 const ACT={
   /* an empty box is ticked straight away when it's clear who did it; otherwise (or when someone is already there) the box opens */
   chore(b){const c=data.chores.find(x=>x.id===b.dataset.id);if(!c)return;const day=b.dataset.d,L=doneList(c,new Date(day+'T12:00')),m=b.dataset.m;
+    if(timed(c)){choreTime(c,day);return}
     if(timesOf(c)===1){
       if(eachDoes(c)&&m&&!L.flat().includes(m)&&L.length<needOf(c)){setDone(c,day,[...L,[m]]);toast(`Nice ${who(m).name}! +${c.pts||1} ⭐`);return}
       if(!L.length&&c.member&&!eachDoes(c)){const P=peopleOf(c);setDone(c,day,[P]);toast(`Nice! +${r2((c.pts||1)/P.length)} ⭐${P.length>1?' each':''}`);return}}
@@ -1277,7 +1283,7 @@ function taskForm(x){form(x.id?'Edit to do':'New to do',[{name:'title',label:'Wh
   v=>{if(!v.title)return false;if(x.id)Object.assign(x,v);else data.tasks.push(Object.assign({id:uid(),done:false},v));change()},x.id&&(()=>{data.tasks=data.tasks.filter(t=>t!==x);change()}))}
 function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out (garbage, green can, recycling)',member:'',pickup:'',pts:1};
   form('🗑 Garbage night',[{name:'pickup',type:'pick',label:'Your City of Delta pickup day (bins out by 7 am). The chore shows the evening before, and moves a day after a stat holiday.',value:c.pickup,options:[1,2,3,4,5].map(n=>({v:n,l:DNL[n]}))},
-    ...whoFields(c,'Who takes them out (pick one or more)'),{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+    ...whoFields(c,'Who takes them out (pick one or more)'),{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:PTS.map(n=>({v:n,l:n+' ⭐'}))}],
     v=>{if(!v.pickup)return false;const {people,share}=v;delete v.people;delete v.share;setPeople(c,people,share);v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));change();toast('Garbage night is set')},
     c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 /* reorder within the chores of the same person (that's how the chart groups them) */
@@ -1316,16 +1322,32 @@ function choreDay(c,day,pick){const d=new Date(day+'T12:00'),T=timesOf(c),need=n
     else if(D.k==='cdback')choreDay(c,day);
     else if(D.k==='cddone')close()});
   const f=fm.querySelector(pick?'[data-do]':L.length?(room||opened?'[data-add]':'[data-k="cddone"]'):'[data-add],[data-k="cdtog"]')||fm.querySelector('[data-k="cddone"]');f&&f.focus()}
+/* one day's box for a chore paid by time: − and + minutes for each person */
+function choreTime(c,day,key){const d=new Date(day+'T12:00'),M=$('#modal'),L=doneList(c,d),P=peopleOf(c),stars=x=>r2(L.reduce((s,g)=>s+(g.includes(x)?perTime(c)/g.length:0),0));
+  if(M.hidden){const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||''}
+  const on=[...new Set(L.flat())],ppl=[...P,...data.members.map(m=>m.id).filter(x=>!P.includes(x))].filter(x=>!on.includes(x));
+  M.innerHTML=`<form><h3>${esc(c.title)} · ${DNL[d.getDay()]} ${d.getDate()}</h3><p class="dnow">${c.pts||1} ⭐ for every ${c.mins} minutes.</p>
+    ${on.map(x=>`<label>${who(x).emoji} ${esc(who(x).name)} · ${hrs(minsBy(c,d,x))} · ${stars(x)} ⭐</label><div class="chips"><button type="button" class="chip" data-f data-k="ct-less-${x}" data-less="${x}" style="--c:${who(x).color}">− ${c.mins} min</button><button type="button" class="chip" data-f data-k="ct-more-${x}" data-more="${x}" style="--c:${who(x).color}">＋ ${c.mins} min</button></div>`).join('')}
+    ${ppl.length?`<label>${on.length?'Someone else?':'Who did it?'}</label><div class="chips">${ppl.map(x=>`<button type="button" class="chip" data-f data-k="ct-more-${x}" data-more="${x}" style="--c:${who(x).color}">＋ ${who(x).emoji} ${esc(who(x).name)}</button>`).join('')}</div>`:''}
+    <div class="mbtns"><button type="button" class="btn pri" data-f data-k="ctdone">Done</button></div></form>`;
+  M.hidden=false;const fm=M.querySelector('form');fm.addEventListener('submit',e=>e.preventDefault());
+  fm.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,L=doneList(c,d),x=D.more||D.less;
+    if(D.k==='ctdone'){close();return}if(!x)return;
+    if(D.more){if(timesBy(c,d,x)*c.mins>=720){toast('That’s 12 hours already');return}L.push([x])}
+    else{const i=L.map(g=>g.includes(x)).lastIndexOf(true);if(i<0)return;L[i]=L[i].filter(y=>y!==x)}
+    setDone(c,day,L);choreTime(c,day,D.k)});
+  const f=key&&(fm.querySelector(`[data-k="${CSS.escape(key)}"]`)||fm.querySelector(`[data-k="${CSS.escape(key.replace('less','more'))}"]`))||fm.querySelector('[data-more]')||fm.querySelector('[data-k="ctdone"]');f&&f.focus()}
 /* the "who" part of the chore forms, and saving it */
 const whoFields=(c,label)=>[{name:'people',type:'people',label,value:peopleOf(c)},{name:'share',type:'pick',label:'When you pick more than one person',value:c.share?'1':'',options:[{v:'',l:'Each does it, full stars each'},{v:'1',l:'They do it together and split the stars'}]}];
 /* keep the first person first: an old tick stored as 1 means c.member, so if that person is taken off, write their id on those ticks */
 function setPeople(c,ids,share){const old=c.member,l=ids.includes(old)?[old,...ids.filter(x=>x!==old)]:ids;
   if(c.id&&old&&l[0]!==old)Object.keys(data.choreDone).forEach(k=>{if(k.slice(11)!==c.id)return;const v=data.choreDone[k];data.choreDone[k]=Array.isArray(v)?v.map(x=>x===1?old:x):typeof v==='string'?v:v?old:v});
   c.member=l[0]||'';c.also=l.slice(1);c.share=!!share&&l.length>1}
-function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},...whoFields(c,'Who (pick one or more, or 🙌 Anyone: whoever does it gets the stars)'),{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))},
+function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},...whoFields(c,'Who (pick one or more, or 🙌 Anyone: whoever does it gets the stars)'),{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:PTS.map(n=>({v:n,l:n+' ⭐'}))},
+  {name:'mins',type:'pick',label:'Those stars are for',value:timed(c)?+c.mins:'',options:[{v:'',l:'Each time it’s done'},...[...new Set([10,15,30,60,...(timed(c)?[+c.mins]:[])])].sort((a,b)=>a-b).map(n=>({v:n,l:`Every ${n} minutes`}))]},
   {name:'times',type:'pick',label:'Times a day',value:timesOf(c),options:[1,2,3,4].map(n=>({v:n,l:n===1?'Once':n+' times'}))},
   {name:'split',type:'pick',label:'When it’s more than once a day',value:c.split?'1':'',options:[{v:'',l:'Full stars each time'},{v:'1',l:'Split the stars across the times'}]}].concat(c.id?[{name:'move',type:'pick',label:'Order in the list',value:'',options:[{v:'',l:'Keep'},{v:'top',l:'⏫ Top'},{v:'up',l:'⬆ Up one'},{v:'down',l:'⬇ Down one'},{v:'bottom',l:'⏬ Bottom'}]}]:[]),
-  v=>{if(!v.title)return false;const mv=v.move,{people,share}=v;['move','people','share'].forEach(k=>delete v[k]);setPeople(c,people,share);v.pts=+v.pts;v.times=+v.times||1;v.split=v.split==='1';if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));if(mv)moveChore(c,mv);change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
+  v=>{if(!v.title)return false;const mv=v.move,{people,share}=v;['move','people','share'].forEach(k=>delete v[k]);setPeople(c,people,share);v.pts=+v.pts;v.mins=+v.mins||0;v.times=v.mins?1:+v.times||1;v.split=!v.mins&&v.split==='1';if(v.mins)c.share=false;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));if(mv)moveChore(c,mv);change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
 function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Sammy, Sam)',value:m.aka||''},{name:'earns',type:'pick',label:'Earns money for stars (each ⭐ = '+money(starVal())+')',value:earns(m)?'1':'0',options:[{v:'1',l:'💵 Yes'},{v:'0',l:'No'}]},{name:'minPts',type:'number',label:'Stars needed each week before any money is paid (leave empty for none)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
@@ -1858,7 +1880,7 @@ function phoneAdd(a){const t=String(a.title||'').trim().slice(0,200),who=data.me
   if(a.kind==='chore'){
     const days=(Array.isArray(a.days)?a.days:[0,1,2,3,4,5,6]).map(Number).filter(d=>d>=0&&d<=6);
     const ids=Array.isArray(a.members)?data.members.map(m=>m.id).filter(x=>a.members.includes(x)):who?[who]:[],nms=ids.map(x=>mem(x).name).join(' + ');
-    data.chores.push({id:uid(),title:t,member:ids[0]||'',also:ids.slice(1),share:!!a.share&&ids.length>1,days:days.length?days:[0,1,2,3,4,5,6],pts:[1,2,3,5].includes(+a.pts)?+a.pts:1});change();return ids.length?`⭐ Chore for ${nms}: ${t}`:`🙌 Up-for-grabs chore: ${t}`}
+    data.chores.push({id:uid(),title:t,member:ids[0]||'',also:ids.slice(1),share:!!a.share&&ids.length>1,days:days.length?days:[0,1,2,3,4,5,6],pts:PTS.includes(+a.pts)?+a.pts:1});change();return ids.length?`⭐ Chore for ${nms}: ${t}`:`🙌 Up-for-grabs chore: ${t}`}
   if(a.kind==='note'){data.notes.unshift({id:uid(),text:t,member:who,color:NOTE_COLORS[data.notes.length%NOTE_COLORS.length]});change();return `📝 Note added`}
   if(a.kind==='meal'){const k=MEALS.find(x=>x[0]===a.meal)||MEALS[2],d=okDay(a.day)?a.day:dkey(new Date());setMeal(d,k[0],t,typeof a.rid==='string'&&a.rid.length<80?a.rid:'');return `🍽 ${k[1]} ${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${t}`}
   data.tasks.push({id:uid(),done:false,title:t,member:who,due:okDay(a.due)?a.due:''});change();return `✅ To do for ${name}: ${t}`}
