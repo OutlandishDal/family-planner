@@ -9,8 +9,8 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | Tab | What it shows |
 |---|---|
 | Today | Weather strip (chance of rain hour by hour for 24 hours, 8-day forecast), then a column per person (plus Family): today's events, today's chores with stars and a done ring, open to dos |
-| Week | Seven days of calendar events, coloured by person, with each day's forecast |
-| Meals | Breakfast, lunch and dinner for each day of the week. Dinner also shows on Week, and today's meals in the Family column |
+| Week | Seven days of calendar events starting with today, coloured by person, with each day's forecast |
+| Meals | Breakfast, lunch and dinner for seven days starting with today. Dinner also shows on Week, and today's meals in the Family column |
 | Chores | Weekly chore chart with a tick per day and a star score per person. A chore can have several people: each does it for full stars, or they do it together and split them. Press a filled box to take someone off, or to pick another person and Add (full stars each), Split or Change; plus last week's totals: press a person to tick off that they were paid (press again to undo; the row goes away once everyone is paid, and 💵 Past pay under the chart brings it back), or ‹ Earlier for a week you missed |
 | Tasks | Every to do, per person, with due dates |
 | Notes | Sticky notes for the whole family |
@@ -26,7 +26,7 @@ A loading screen shows until there is something to see: right away when this scr
 
 ### When nobody is using it
 
-After 45 seconds without a button press, a TV or computer screen moves on to the next tab, and keeps going around. For the last 15 seconds a character crosses the bottom of the screen (hockey player, snowboarders, sailboat, windsurfer, road trip car) towards a sign that names the next tab. Any button, tap or mouse move stops it and starts the 45 seconds again.
+After 45 seconds without a button press, a TV or computer screen moves on to the next tab, and keeps going around. The whole time, a bar fills along the bottom and a character crosses it twice (22 of them, such as a hockey player, pickleball, a canoe, a train and a white electric pickup; they live in `js/riders.js`) towards a sign that names the next tab. Any button, tap or mouse move starts the 45 seconds again.
 
 - Tabs with nothing on them are skipped. An open window or menu stops the changes. Settings and the road trip pages stay up for 5 minutes first.
 - The webcams still come on after their own idle time, and the tabs carry on when they close.
