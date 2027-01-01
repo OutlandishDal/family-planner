@@ -144,7 +144,7 @@ main{flex:1;min-height:0;padding:.6rem 2rem 1.4rem;overflow:auto}
 .btn{background:var(--panel2);border:0;border-radius:.8rem;padding:.55rem 1.1rem;font-size:1.15rem;cursor:pointer}
 .btn.pri{background:var(--cta);color:var(--cta-t);font-weight:700}
 .btn.red{background:var(--red);color:var(--red-t)}
-.wkbar b{font-size:1.4rem}
+.wkbar b{font-size:1.4rem}.wkbar a.btn{text-decoration:none}
 /* Chores chart */
 table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:.35rem;font-size:1.25rem}
 .chart th:first-child{width:24%}
@@ -849,7 +849,7 @@ function render(){
   }
   else if(view==='meals'){
     const ws=firstDay(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
-    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}${cfg.backend&&mealsToBuy(7).length?`<button class="btn" data-f data-k="mbuy" data-act="mealsToList">🛒 Add ${mealsToBuy(7).length} meal${mealsToBuy(7).length>1?'s':''} to ${esc(groc.list)}</button>`:''}${cfg.backend?'<button class="btn" data-f data-k="mmerge" data-act="mergeDups">🔀 Merge duplicate groceries</button>':''}</div>
+    M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend&&(TOUCH||narrow())?`<a class="btn pri" data-f data-k="mphoto" href="${esc(grocUrl('fridge'))}">📸 Fridge photo & dinner ideas</a>`:''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}${cfg.backend&&mealsToBuy(7).length?`<button class="btn" data-f data-k="mbuy" data-act="mealsToList">🛒 Add ${mealsToBuy(7).length} meal${mealsToBuy(7).length>1?'s':''} to ${esc(groc.list)}</button>`:''}${cfg.backend?'<button class="btn" data-f data-k="mmerge" data-act="mergeDups">🔀 Merge duplicate groceries</button>':''}</div>
     ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
     ${MEALS.map(([k,l,e])=>`<tr><td class="name" style="--c:#ffd166">${e} ${l}</td>${days.map(d=>{const v=mealDay(d)[k]||'';return `<td><button class="mcell${v?' on':''}${dkey(d)===dkey(t)?' today':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}">${v?esc(v)+(mealDay(d)[k+'r']?' <span class="rb">📖</span>':''):'+'}</button></td>`}).join('')}</tr>`).join('')}
@@ -1396,7 +1396,8 @@ async function loadGroc(){
   finally{groc.busy=false}
   if(view==='shop')render();
 }
-function grocUrl(){return location.origin+location.pathname.replace(/[^/]*$/,'')+'groceries.html'+(cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
+/* at='fridge' opens the page with the fridge photo part first */
+function grocUrl(at){return location.origin+location.pathname.replace(/[^/]*$/,'')+'groceries.html'+(at?'?at='+at:'')+(cfg.backend?'#b='+encodeURIComponent(cfg.backend):'')}
 function renderShop(M){
   if(!cfg.backend){M.innerHTML='<div class="set"><div class="card"><h3>🛒 Groceries</h3><p>Connect the Google script in ⚙ Settings first. The grocery list comes from Microsoft To Do through it.</p></div></div>';return}
   if(!groc.at&&!groc.err&&!groc.busy)loadGroc();
