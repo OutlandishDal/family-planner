@@ -25,7 +25,7 @@ A loading screen shows until there is something to see: right away when this scr
 
 ### When nobody is using it
 
-After 45 seconds without a button press, a TV or computer screen moves on to the next tab, and keeps going around. The whole time, a bar fills along the bottom and a character crosses it twice (hockey player, snowboarders, sailboat, windsurfer, white electric pickup) towards a sign that names the next tab. Any button, tap or mouse move starts the 45 seconds again.
+After 45 seconds without a button press, a TV or computer screen moves on to the next tab, and keeps going around. The whole time, a bar fills along the bottom and a character crosses it twice (22 of them, such as a hockey player, pickleball, a canoe, a train and a white electric pickup; they live in `js/riders.js`) towards a sign that names the next tab. Any button, tap or mouse move starts the 45 seconds again.
 
 - Tabs with nothing on them are skipped. An open window or menu stops the changes. Settings and the road trip pages stay up for 5 minutes first.
 - The webcams still come on after their own idle time, and the tabs carry on when they close.
