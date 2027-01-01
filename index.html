@@ -198,6 +198,28 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 #cams .cbar .cx{background:#ff6b6b;border-color:#ff6b6b;font-weight:700}
 #cams .cbar span{font-size:.95rem;opacity:.75;padding:0 .6rem 0 .3rem;white-space:nowrap}
 #cams figure.bad img{opacity:0}#cams figure.bad::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+/* Moving through the tabs when idle: a progress bar along the bottom, with somebody crossing in two laps until the page changes.
+   body.cy keeps that strip free, so nobody rides over the lists */
+body.cy main{margin-bottom:7.6vh;padding-bottom:.8rem}body.cy .tscols{max-height:calc(100vh - 17rem - 7vh)}
+#cyc{position:fixed;left:0;right:0;bottom:0;height:8vh;z-index:8;pointer-events:none;--sign:17rem}
+#cyc .gnd{position:absolute;left:0;right:0;bottom:0;height:.9vh;border-top:2px solid rgba(20,32,46,.55)}
+#cyc.g-dirt .gnd{background:linear-gradient(#5f9e4a 0 35%,#8a6238 35%)}#cyc.g-court .gnd{background:linear-gradient(90deg,#3f78b5 0 30%,#fff 30% 30.4%,#2f9e6e 30.4% 69.6%,#fff 69.6% 70%,#3f78b5 70%)}#cyc.g-path .gnd{background:#a9b4bf}
+#cyc.g-rail .gnd{background:repeating-linear-gradient(90deg,#7a5230 0 1rem,#b9c2cb 1rem 2rem)}#cyc.g-sky .gnd{background:radial-gradient(circle at 50% 100%,#fff 62%,transparent 64%) 0 0/2.6vh 100%,#8fc9ee}
+#cyc.g-wall .gnd{height:100%;border-radius:0;background:radial-gradient(circle,#e2483d 0 .55vh,transparent .6vh) 2vh 1.2vh/23vh 5vh,radial-gradient(circle,#ffd166 0 .5vh,transparent .55vh) 9vh 2.6vh/29vh 6vh,radial-gradient(circle,#2f9e6e 0 .6vh,transparent .65vh) 15vh 0/19vh 4vh,#8d97a3}
+#cyc.g-snow .gnd{background:#eaf4fc}#cyc.g-ice .gnd{background:linear-gradient(90deg,#d9eefb 0 48%,#e2483d 48% 48.6%,#d9eefb 48.6%)}#cyc.g-water .gnd{background:#2b86c5}#cyc.g-road .gnd{background:repeating-linear-gradient(90deg,#ffd166 0 2.4rem,transparent 2.4rem 4.8rem) 0 50%/100% 25% no-repeat,#46525f}
+#cyc .path{position:absolute;left:0;right:var(--sign);top:0;bottom:0}
+#cyc .ride{position:absolute;inset:0;transform:translateX(-100%);will-change:transform;animation:cyride var(--lap,22.5s) linear 2 forwards}
+@keyframes cyride{to{transform:none}}
+#cyc .who{position:absolute;right:0;bottom:.5vh;width:9.8vh;height:7.35vh}#cyc svg{width:100%;height:100%;display:block;overflow:visible}
+#cyc .fill{position:absolute;left:0;right:0;bottom:0;height:.9vh;background:#ffb020;border-top:2px solid #14202e;transform:scaleX(0);transform-origin:0 50%;will-change:transform;animation:cyfill var(--all,45s) linear forwards}@keyframes cyfill{to{transform:none}}
+#cyc .sign{position:absolute;right:1.2rem;bottom:.9vh;max-width:calc(var(--sign) - 1.4rem);background:#ffd166;color:#1a1300;border:2px solid #14202e;border-radius:.6rem;padding:.3rem .9rem;font-size:1.25rem;font-weight:750;white-space:nowrap}
+#cyc .spin{transform-box:fill-box;transform-origin:50% 50%;animation:cyspin 1s linear infinite}@keyframes cyspin{to{transform:rotate(360deg)}}#cyc .ball{animation:cyball .7s ease-in-out infinite alternate}@keyframes cyball{from{transform:translate(0,0)}to{transform:translate(7px,-5px)}}
+#cyc .puff{animation:cypuff 1.2s ease-out infinite}#cyc .puff.b{animation-delay:-.6s}@keyframes cypuff{from{transform:none;opacity:.95}to{transform:translate(-10px,-5px);opacity:0}}
+#cyc .kick{position:absolute;left:46%;bottom:.8vh;width:7vh;height:2.6vh}
+#cyc .air{animation:cyair var(--lap,22.5s) linear 2 forwards;transform-origin:50% 60%}
+@keyframes cyair{0%,51%{transform:none}53%{transform:translateY(-2vh) rotate(-14deg)}58%{transform:translateY(-6.4vh) rotate(-190deg)}63%{transform:translateY(-1.6vh) rotate(-350deg)}65%,100%{transform:translateY(0) rotate(-360deg)}}
+@media (prefers-reduced-motion:no-preference){#cyc .rock{transform-box:fill-box;transform-origin:50% 100%;animation:cyrock 1.5s ease-in-out infinite alternate}#cyc .push{transform-box:fill-box;transform-origin:50% 0;animation:cypush .55s ease-in-out infinite alternate}#cyc .push.b{animation-delay:-.55s}#cyc .bump{animation:cybump .28s ease-in-out infinite alternate}}
+@keyframes cyrock{from{transform:rotate(-5deg)}to{transform:rotate(4deg)}}@keyframes cypush{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}@keyframes cybump{to{transform:translateY(-.8px)}}
 /* Meals */
 .mcell{width:100%;min-height:3.6rem;border-radius:.7rem;border:2px dashed var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:1.1rem;padding:.4rem .5rem;line-height:1.2}
 .mcell.on{border:1px solid color-mix(in srgb,var(--meal) 40%,transparent);background:color-mix(in srgb,var(--meal) 12%,transparent);color:var(--txt);font-weight:600}
@@ -223,6 +245,7 @@ table.chart{width:100%;table-layout:fixed;border-collapse:separate;border-spacin
 .mrow{display:flex;align-items:center;gap:.8rem;padding:.35rem 0;font-size:1.25rem}
 .dot{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--c)}
 .mrow .grow{flex:1}
+.starv{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin:.6rem 0}.starv b{font-size:1.8rem;min-width:9rem;text-align:center}
 #qr svg,#qr img{background:#fff;padding:.6rem;border-radius:.6rem;width:12rem;height:12rem}
 code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size:.95em;word-break:break-all}
 /* Recipes */
@@ -266,9 +289,9 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 #lqr{background:#fff;border-radius:.5rem;line-height:0;flex:none}#lqr svg{width:11rem;height:11rem;display:block}
 .lcard input.code{font-size:1.8rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.lcard input.code::placeholder{opacity:.4}.inv p.bigcode{font-size:2.6rem;font-weight:800;letter-spacing:.1em;color:var(--txt);margin:.3rem 0;white-space:nowrap}
 .lcard input{background:var(--panel2);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem;font-size:1.2rem;color:var(--txt)}
-.trip .twxs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.6rem;margin:.6rem 0}
+.trip .twxs{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:.6rem;margin:.6rem 0}
 .twx{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem}
-.twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:var(--rain);font-weight:700}
+.twx b{font-size:1.15rem}.twx .tnow{font-size:1.8rem;font-weight:750}.twx small{color:var(--mut);font-size:.95rem}.twx small.snowy{color:var(--rain);font-weight:700}.twx small.wkn{color:var(--txt);font-weight:700}
 .tevs{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.6rem}.tevr,.tev0{background:var(--panel);border-radius:.7rem;padding:.45rem .8rem;font-size:1.02rem;color:var(--mut)}
 @media (min-width:761px){.trip [data-f]{scroll-margin-top:13rem}}
 .trgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:.5rem}
@@ -409,6 +432,7 @@ body.locked nav,body.locked .addi,body.locked #hqr,body.locked #wx,body.locked #
 </header>
 <div id="wxs" hidden></div>
 <main id="main"></main>
+<div id="cyc" aria-hidden="true" hidden></div>
 <div id="cams" hidden></div>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
@@ -461,6 +485,8 @@ let data=load(LS);const hadLocal=!!(data&&!data.sample);if(!data||data.sample)da
 let dataLoaded=false,evLoaded=false;
 const busyD=()=>!!store()&&!dataLoaded&&!hadLocal,busyE=()=>!!store()&&!evLoaded;
 const LOADING='<div class="emptyc loading"><span class="ic spin">⏳</span>Loading…</div>';let cfg=Object.assign({backend:'',refreshMin:10,sampleEvents:false},load(LSC)||{});
+/* Week and Meals start on today (far left), not Monday; Prev/Next and the arrows move on from there. Chores and pay still count Monday to Sunday. */
+const firstDay=t=>addD(sod(t),weekOff*7+dayOff);
 let events=[],calendars=[],view=(new URLSearchParams(location.search).get('view')||'today'),weekOff=0,dayOff=0,dirty=false,lastSync='',syncErr='';
 function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));localStorage.setItem(LSC,JSON.stringify(cfg))}catch(e){}}
@@ -671,7 +697,7 @@ const eachDoes=c=>!c.share&&peopleOf(c).length>1;
 const choresOn=(d,mid)=>data.chores.filter(c=>(mid?peopleOf(c).includes(mid):!c.member)&&dueOn(c,d));
 /* stars possible this week, % earned, and the allowance that buys */
 const r2=n=>Math.round(n*100)/100;
-function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{const P=peopleOf(c);if(P.includes(mid)&&dueOn(c,d))s+=perTime(c)*timesOf(c)/(together(c)?P.length:1)})}return r2(s)}
+function possible(mid,ws,upTo){let s=0;for(let i=0;i<7;i++){if(upTo!=null&&i>upTo)break;const d=addD(ws,i);data.chores.forEach(c=>{const P=peopleOf(c);if(!timed(c)&&P.includes(mid)&&dueOn(c,d))s+=perTime(c)*timesOf(c)/(together(c)?P.length:1)})}return r2(s)}
 const money=n=>'$'+(Math.round(n*100)/100).toFixed(n%1?2:0);
 /* % counts only chores due up to today (a kid who is caught up sees 100%); the dollars count against the whole week */
 function earned(m,ws){const today=Math.floor((+sod(new Date())-+ws)/DAY+.01),upTo=today>6?null:today<0?-1:today;
@@ -687,12 +713,17 @@ const earns=m=>m.earns!=null?m.earns==='1'||m.earns===true:+m.allowance>0;
    doneList gives it as a list of groups: [['a']], [['a'],['b']] (both get full stars) or [['a','b']] (split). */
 const doneList=(c,d)=>{const v=data.choreDone[choreKey(d,c)];return (v==null||v===0||v===''?[]:Array.isArray(v)?v:[typeof v==='string'?v:1]).map(x=>(Array.isArray(x)?x:[x]).map(y=>y===1?c.member:y)).filter(g=>g.length)};
 function setDone(c,day,list){const k=day+'|'+c.id,l=list.filter(g=>g.length).map(g=>g.length===1?g[0]:g);if(l.length)data.choreDone[k]=l;else delete data.choreDone[k];change()}
-const timesOf=c=>Math.max(1,+c.times||1);
+/* a chore paid by the time worked: c.mins minutes earn c.pts stars. Each entry in the box is one such stretch, so 30 minutes at 10 is 3 entries. */
+const timed=c=>+c.mins>0;
+const minsBy=(c,d,mid)=>(mid?timesBy(c,d,mid):doneList(c,d).length)*c.mins;
+const hrs=n=>n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60:'');
+const PTS=[1,2,3,4,5];
+const timesOf=c=>timed(c)?1:Math.max(1,+c.times||1);
 /* how many entries finish the day: when several people each do it, everyone's times count */
 const needOf=c=>timesOf(c)*(eachDoes(c)?peopleOf(c).length:1);
 const timesBy=(c,d,mid)=>doneList(c,d).filter(g=>g.includes(mid)).length;
 /* finished for one person's column */
-const doneFor=(c,d,mid)=>doneList(c,d).length>=needOf(c)||(eachDoes(c)&&timesBy(c,d,mid)>=timesOf(c));
+const doneFor=(c,d,mid)=>timed(c)?(eachDoes(c)?timesBy(c,d,mid):doneList(c,d).length)>0:doneList(c,d).length>=needOf(c)||(eachDoes(c)&&timesBy(c,d,mid)>=timesOf(c));
 /* stars for one time: the full stars each time, or the stars split across the times */
 const perTime=c=>(c.pts||1)/(c.split&&timesOf(c)>1?timesOf(c):1);
 function starsRaw(mid,ws){let s=0;for(let i=0;i<7;i++){const d=addD(ws,i);data.chores.forEach(c=>{doneList(c,d).forEach(g=>{if(g.includes(mid))s+=perTime(c)/g.length})})}return s}
@@ -714,7 +745,7 @@ function payHtml(now){
     return `<span class="btn pi" style="--c:${m.color}">${nm}${e.a?`<small>${e.min&&e.st<e.min?`Needed ${e.min} ⭐, no pay`:'Nothing to pay'}</small>`:''}</span>`}).join('');
   return `<div class="pay"><div class="ph">${payOff?(payOff+1)+' weeks ago':'Last week'} · ${fmt(ws)} – ${fmt(addD(ws,6))}<small>${owed?money(owed)+' left to pay':paid?'✅ Everyone is paid':'Nothing to pay'}</small></div>${items}
     ${first<dkey(ws)?'<button class="btn pg" data-f data-k="payprev" data-act="payWeek" data-d="1">‹ Earlier</button>':''}${payOff?'<button class="btn pg" data-f data-k="paynext" data-act="payWeek" data-d="-1">Later ›</button>':''}</div>`}
-const boxIcons=(c,d)=>doneList(c,d).map(g=>g.map(x=>g.length===1&&x===c.member&&!eachDoes(c)?'✓':who(x).emoji).join('')).join('');
+const boxIcons=(c,d)=>timed(c)?[...new Set(doneList(c,d).flat())].map(x=>who(x).emoji).join(''):doneList(c,d).map(g=>g.map(x=>g.length===1&&x===c.member&&!eachDoes(c)?'✓':who(x).emoji).join('')).join('');
 const isSplit=(c,d)=>doneList(c,d).some(g=>g.length>1);
 
 /* ---------- views ---------- */
@@ -722,8 +753,8 @@ const VIEWS=[['today','Today'],['week','Week'],['meals','Meals'],['chores','Chor
 function tabs(){$('#tabs').innerHTML=VIEWS.filter(v=>v[0]!=='settings').map(([k,l])=>`<button class="tab${view===k?' on':''}" data-f data-k="tab-${k}" data-tab="${k}">${l}</button>`).join('')
   +`<button class="tab${view==='trip'?' on':''}" data-f data-k="camsbtn" data-act="camMenu">📷 Cams ▾</button><button class="tab gear${view==='settings'?' on':''}" data-f data-k="tab-settings" data-act="gearMenu">⚙ ▾</button>`}
 /* ⚙ drop-down: each line opens just that part of Settings */
-const SET_SECS=[['fam','👪 Family members'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather towns'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
-const SEC_OF={'Family members':'fam','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Start fresh':'fresh','Exit':'exit'};
+const SET_SECS=[['fam','👪 Family members'],['star','⭐ Money per star'],['invite','📨 Invite family'],['sync','🔗 Google sync'],['cals','📅 Whose calendar is whose'],['ts','📣 TeamSnap teams'],['school','🎒 School emails'],['wx','🌦 Weather towns'],['theme','🎨 Theme'],['phone','📱 Phone and remote'],['cams','📷 Webcams and idle'],['bins','🗑 Garbage night'],['fresh','🧹 Start fresh'],['','⚙ All settings']];
+const SEC_OF={'Family members':'fam','Money per star':'star','Invite family':'invite','Google Calendar and sync':'sync','Whose calendar is whose':'cals','TeamSnap teams':'ts','School emails':'school','Weather, sunrise and sunset':'wx','Theme':'theme','Your phone':'phone','Remote control':'phone','Webcams when idle':'cams','Change tabs when idle':'cams','Start fresh':'fresh','Exit':'exit'};
 let setSec='';
 /* keep a drop-down menu on screen: slide it left from the right edge (phones), and scroll it if it is taller than the room below */
 function fitMenu(M){const g=M.querySelector('.gmenu');if(!g)return;const w=g.offsetWidth,l=parseFloat(g.style.left)||0;
@@ -790,7 +821,7 @@ function render(){
       </div></section>`}).join('')}</div>`;
   }
   else if(view==='week'){
-    const ws=addD(weekStart(t),weekOff*7+dayOff),we=+addD(ws,7);ensureRange(ws);const _u=0,col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
+    const ws=firstDay(t),we=+addD(ws,7);ensureRange(ws);const _u=0,col=x=>Math.floor((+sod(x)-+ws)/DAY+.01);
     const inWeek=events.filter(e=>+new Date(e.start)<we&&+new Date(e.end)>+ws&&shown(e));
     /* bars: multi-day events packed into lanes */
     const bars=inWeek.filter(multiDay).map(e=>({e,a:Math.max(0,col(new Date(e.start))),b:Math.min(6,col(new Date(+new Date(e.end)-1)))})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
@@ -806,7 +837,7 @@ function render(){
     </div>`;
   }
   else if(view==='meals'){
-    const ws=addD(weekStart(t),weekOff*7+dayOff),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
+    const ws=firstDay(t),days=[0,1,2,3,4,5,6].map(i=>addD(ws,i));
     M.innerHTML=`<div class="wkbar"><button class="btn" data-f data-k="mprev" data-act="wk" data-d="-1">‹ Prev</button><b>Meals · ${ws.toLocaleDateString(undefined,{month:'long',day:'numeric'})} – ${addD(ws,6).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</b><button class="btn" data-f data-k="mnext" data-act="wk" data-d="1">Next ›</button>${weekOff||dayOff?'<button class="btn" data-f data-k="mnow" data-act="wk" data-d="0">This week</button>':''}${cfg.backend?'<button class="btn" data-f data-k="mrx" data-act="recipes">📖 Recipes</button>':''}${cfg.backend&&mealsToBuy(7).length?`<button class="btn" data-f data-k="mbuy" data-act="mealsToList">🛒 Add ${mealsToBuy(7).length} meal${mealsToBuy(7).length>1?'s':''} to ${esc(groc.list)}</button>`:''}${cfg.backend?'<button class="btn" data-f data-k="mmerge" data-act="mergeDups">🔀 Merge duplicate groceries</button>':''}</div>
     ${narrow()?`<div class="mlist">${days.map(d=>`<div class="mday${dkey(d)===dkey(t)?' today':''}"><h4>${DNL[d.getDay()]} ${d.getDate()}${dkey(d)===dkey(t)?' · today':''}</h4>${MEALS.map(([k,l,e])=>{const v=mealDay(d)[k]||'';return `<button class="mrow2${v?' on':''}" data-f data-k="ml-${k}-${dkey(d)}" data-act="editMeal" data-day="${dkey(d)}" data-m="${k}"><span class="ml">${e} ${l}</span><span class="mv">${v?esc(v)+(mealDay(d)[k+'r']?' 📖':''):'+ Add'}</span></button>`}).join('')}</div>`).join('')}</div>`:`
     <table class="chart meals"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}">${DN[d.getDay()]} ${d.getDate()}</th>`).join('')}</tr>
@@ -819,7 +850,7 @@ function render(){
     M.innerHTML=`<div class="chwrap"><div class="score">${data.members.map(m=>{const e=earned(m,ws);return `<div style="--c:${m.color}">${m.emoji} ${esc(m.name)} <b>⭐ ${e.st}</b>${e.min?`<span class="pc"> / ${e.min} needed${e.st>=e.min?' ✓':` · ${r2(e.min-e.st)} to go`}</span>`:e.p?`<span class="pc"> / ${e.p} so far · ${e.pc}%</span>`:''}${e.a?`<span class="al">${money(e.amt)}${e.min&&e.st<e.min?` · unlocks at ${e.min} ⭐`:' earned'}</span>`:''}<i class="meter"><i style="width:${e.pc}%"></i></i></div>`}).join('')}</div>
     ${payHtml(ws)}
     <table class="chart"><tr><th></th>${days.map(d=>`<th class="${dkey(d)===dkey(t)?'today':''}"><span class="dl">${DN[d.getDay()]}</span> ${d.getDate()}</th>`).join('')}</tr>
-    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${eachDoes(c)||together(c)?peopleOf(c).map(x=>who(x).emoji+' '+esc(who(x).name)).join(' + '):m.emoji+' '+esc(m.name)} · ${c.pts||1}⭐${together(c)?' shared':eachDoes(c)?' per person':''}${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${doneList(c,d).length?' on':''}${doneList(c,d).flat().length>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${needOf(c)>1&&doneList(c,d).length<needOf(c)&&(dueOn(c,d)||doneList(c,d).length)?`<small>${doneList(c,d).length}/${needOf(c)}</small>`:isSplit(c,d)?'<small>split</small>':''}</button></td>`).join('')}</tr>`).join('')}
+    ${rows.map(({c,m})=>`<tr style="--c:${m.color}"><td class="name"><button class="item" style="padding:0" data-f data-k="ec-${c.id}" data-act="editChore" data-id="${c.id}">${esc(c.title)}</button><small>${eachDoes(c)||together(c)?peopleOf(c).map(x=>who(x).emoji+' '+esc(who(x).name)).join(' + '):m.emoji+' '+esc(m.name)} · ${c.pts||1}⭐${timed(c)?` per ${c.mins} min`:together(c)?' shared':eachDoes(c)?' per person':''}${timesOf(c)>1?` · ${timesOf(c)}× a day${c.split?' (split)':' each'}`:''}</small></td>${days.map(d=>`<td><button class="cell${dkey(d)===dkey(t)?' today':''}${dueOn(c,d)?'':' na'}${doneList(c,d).length?' on':''}${(timed(c)?new Set(doneList(c,d).flat()).size:doneList(c,d).flat().length)>1?' multi':''}" data-f data-k="cc-${c.id}-${d.getDay()}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}">${boxIcons(c,d)}${timed(c)?(doneList(c,d).length?`<small>${hrs(minsBy(c,d))}</small>`:''):needOf(c)>1&&doneList(c,d).length<needOf(c)&&(dueOn(c,d)||doneList(c,d).length)?`<small>${doneList(c,d).length}/${needOf(c)}</small>`:isSplit(c,d)?'<small>split</small>':''}</button></td>`).join('')}</tr>`).join('')}
     </table><button class="btn pri" style="margin-top:1rem" data-f data-k="addc" data-act="addChore">+ Add chore</button>${payAny(ws)&&(payOpen||!payShown(ws))?` <button class="btn" data-f data-k="paypast" data-act="payPast">💵 ${payOpen?'Hide past pay':'Past pay'}</button>`:''}</div>`;
     {const s=M.querySelector('.score');if(s)M.style.setProperty('--sh',(s.offsetHeight-10)+'px')}
   }
@@ -844,7 +875,7 @@ function render(){
   if(back)back.focus({preventScroll:false});else if(next)next.focus();else if(!ae||ae===document.body||!document.contains(ae))focusFirst();
 }
 function choreItem(c,d,mid){const L=doneList(c,d),T=timesOf(c),n=eachDoes(c)?Math.min(T,timesBy(c,d,mid)):L.length,on=doneFor(c,d,mid),P=peopleOf(c),icons=!c.member||T>1||P.length>1||L.some(g=>g.length>1||g[0]!==mid);
-  return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}-${mid}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}" data-m="${mid}"><span class="box">${on?'✓':n?n:''}</span><span class="lbl">${esc(c.title)}${T>1?` <small>${n}/${T}</small>`:''}${together(c)?` <small>with ${P.filter(x=>x!==mid).map(x=>esc(who(x).name)).join(' + ')}</small>`:''}</span><span class="sub">${icons?boxIcons(c,d)+' ':''}${c.pts||1} ⭐${together(c)?' shared':''}</span></button>`}
+  return `<button class="item${on?' done':''}" data-f data-k="ci-${c.id}-${mid}" data-act="chore" data-id="${c.id}" data-d="${dkey(d)}" data-m="${mid}"><span class="box">${on?'✓':n?n:''}</span><span class="lbl">${esc(c.title)}${timed(c)&&on?` <small>${hrs(minsBy(c,d,eachDoes(c)?mid:''))}</small>`:''}${T>1?` <small>${n}/${T}</small>`:''}${together(c)?` <small>with ${P.filter(x=>x!==mid).map(x=>esc(who(x).name)).join(' + ')}</small>`:''}</span><span class="sub">${icons?boxIcons(c,d)+' ':''}${timed(c)&&on?r2(L.filter(g=>!eachDoes(c)||g.includes(mid)).length*c.pts)+' ⭐':(c.pts||1)+' ⭐'+(timed(c)?` / ${c.mins} min`:together(c)?' shared':'')}</span></button>`}
 function taskItem(x){const due=x.due?new Date(x.due+'T00:00'):null,today=sod(new Date());let s='';
   let late=false;if(due&&!x.done){const n=Math.round((due-today)/DAY);late=n<0;s=n<0?'⚠ Overdue':n===0?'Today':n===1?'Tomorrow':n<7?DN[due.getDay()]:due.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
   const c=who(x.member).color;return `<button class="item${x.done?' done':''}" style="--c:${c}" data-f data-k="t-${x.id}" data-act="task" data-id="${x.id}"><span class="box">${x.done?'✓':''}</span><span class="lbl">${esc(x.title)}${s?`<small class="${late?'late':''}">📅 ${s}</small>`:''}</span></button>`}
@@ -860,11 +891,18 @@ function headerQr(){const el=$('#hqr');if(!el)return;if(TOUCH){el.hidden=true;re
   const k=remoteUrl();if(k===hqrKey)return;hqrKey=k;
   const svg=u=>{try{const q=qrcode(0,'L');q.addData(u);q.make();return q.createSvgTag({cellSize:2,margin:8})}catch(e){return ''}};
   el.innerHTML=`<div><i>${svg(remoteUrl())}</i><span>📱 Scan me</span></div>`}
+/* what one star is worth: − and + for the TV remote, or type any amount */
+function starCard(){const v=starVal(),E=data.members.filter(earns);
+  return `<div class="card"><h3>Money per star</h3><p>What each ⭐ is worth when chores are paid.</p>
+    <div class="starv"><button class="btn" data-f data-k="starm" data-act="starStep" data-d="-0.25" aria-label="25 cents less">− 25¢</button><b>⭐ = ${money(v)}</b><button class="btn" data-f data-k="starp" data-act="starStep" data-d="0.25" aria-label="25 cents more">+ 25¢</button><button class="btn" data-f data-k="starv" data-act="starValue">Type an amount</button></div>
+    <p>${v?`A chore pays: ${PTS.map(n=>`${n}&nbsp;⭐&nbsp;${money(n*v)}`).join(' · ')}`:'At $0, stars are counted but no money is paid.'}</p>
+    <p class="hint">${E.length?`Paid for stars: ${E.map(m=>esc(m.name)).join(', ')}.`:'Nobody is set to earn money yet.'} Change who under 👪 Family members. Weeks already marked paid keep their amount. This week and any unpaid weeks use the new one.</p></div>`}
 function renderSettings(M){
   const phoneUrl=editUrl();
   M.innerHTML=`<div class="set">
   <div class="card"><h3>Family members</h3>${data.members.map(m=>`<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}</span><button class="btn" data-f data-k="em-${m.id}" data-act="editMember" data-id="${m.id}">Edit</button></div>`).join('')}
-    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button><button class="btn" data-f data-k="starv" data-act="starValue">⭐ = ${money(starVal())} · Change</button></div></div>
+    <div class="chips" style="margin-top:.6rem"><button class="btn pri" data-f data-k="addm" data-act="addMember">+ Add person</button><button class="btn" data-f data-k="invm" data-act="invite">📨 Invite to their phone</button></div></div>
+  ${starCard()}
   ${cfg.backend?`<div class="card"><h3>Invite family</h3><div class="inv"><div id="invqr"></div><div><p>Get the planner on someone’s phone: they scan this code with their camera, or press <b>📤 Send invite</b> on your phone to text or email them the link. It opens the planner already signed in. On their phone they can choose “Add to Home screen” to keep it like an app.</p>
     <div class="chips"><button class="btn pri" data-f data-k="invs" data-act="invite">📤 Send invite</button><button class="btn" data-f data-k="invc" data-act="inviteCopy">📋 Copy link</button>${codesOn()?'<button class="btn" data-f data-k="invn" data-act="inviteCode">🔢 Get a code</button>':''}</div>
     ${codesOn()&&invCode&&invCode.until>Date.now()?`<p>Type this on the other screen’s sign-in page. It works once, until ${hm(new Date(invCode.until))}.</p><p class="bigcode">${esc(invCode.c)}</p>`:''}
@@ -889,6 +927,8 @@ function renderSettings(M){
   <div class="card"><h3>Your phone</h3><p>Scan this (it is also at the top of every screen). Your phone opens the remote: arrows, OK and Back to move around the TV, plus buttons for each screen. Tap “Edit on my phone” there to add and change things right on the phone. ${cfg.backend||gOn()?'Changes show up on the TV within a minute.':'Connect Google first so the phone and TV share the same lists.'}</p><div id="qr"></div></div>
   <div class="card"><h3>Remote control</h3><p>Arrow keys move, OK selects, Back closes a window or returns to the tabs. Number keys 1 to 6 jump to a tab.</p>
     ${data.sample?'<button class="btn red" data-f data-k="clearall" data-act="clearSample">Remove sample chores, to dos and notes</button>':''}</div>
+  <div class="card"><h3>Change tabs when idle</h3><p>${TOUCH||narrow()?'Only TVs and computers do this, not phones.':cfg.cycleOff?'Off on this screen.':`When nobody has used this screen for ${CY_EVERY} seconds, it moves on to the next tab, and keeps going. The bar along the bottom fills up until the change, with somebody crossing it twice. Any button starts the wait again. Tabs with nothing on them are skipped.`}</p>
+    <div class="chips"><button class="btn" data-f data-k="cyon" data-act="cycleToggle">${cfg.cycleOff?'Turn on':'Turn off'}</button></div></div>
   <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, 4 local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
     <div class="chips"><button class="btn" data-f data-k="camon" data-act="camToggle">${camsOn()?'Turn off':'Turn on'}</button><button class="btn" data-f data-k="camshow" data-act="camShow">Show now</button><button class="btn" data-f data-k="camedit" data-act="camEdit">Edit cameras</button></div></div>
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
@@ -900,8 +940,9 @@ function renderSettings(M){
   try{const q=qrcode(0,'L');q.addData(remoteUrl());q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:4,margin:0})}catch(e){}
 }
 
-/* ---------- road trip page: DriveBC cameras and reports in driving order, Tsawwassen → Hwy 1 → Hope → Coquihalla (Hwy 5) → 97C → Kelowna → Hwy 33 → Big White.
+/* ---------- road trip pages: DriveBC cameras and reports in driving order; TRIPS below lists the drives.
    ⇄ flips everything to the drive home. Ids from DriveBC's camera list. */
+/* Big White: Tsawwassen → Hwy 1 → Hope → Coquihalla (Hwy 5) → 97C → Kelowna → Hwy 33 */
 const TRIP_CAMS=[[718,'Tsawwassen','Hwy 17 · start'],[1123,'Hwy 1 at 216 St','Langley'],[269,'Clearbrook','Hwy 1 · Abbotsford'],[204,'McCallum Rd','Hwy 1 · Abbotsford east'],
   [1096,'Vedder Canal','Hwy 1 · Chilliwack'],[240,'Bridal Falls','Hwy 1 · east of Chilliwack'],[241,'Hope','Hwy 1 / Hwy 7 junction'],
   [675,'Box Canyon','Hwy 5 · south of the summit'],[2,'Great Bear Snowshed','Hwy 5 · 980 m'],[379,'Zopkios','Hwy 5 · near the summit'],[685,'Coquihalla Summit','Hwy 5 · 1244 m'],
@@ -918,7 +959,32 @@ function onRoute(e){const p=evPt(e),rd=(e.roads||[]).map(r=>r.name||'').join(' '
   if(/Highway 17(?![0-9A-Z])/.test(rd))return p.lon<-122.75&&p.lat<49.2;
   if(/Highway 97(?![0-9A-Z])/.test(rd))return p.lat>49.78&&p.lat<49.95&&p.lon<-119.4;
   if(/Highway 33/.test(rd))return p.lat>49.6&&p.lat<49.9;return false}
-const trip={wx:null,ev:null,at:0,err:'',work:false};
+/* Jericho and Squamish share the drive to the Oak St Bridge: Hwy 17 → 17A → 99 through the tunnel */
+const TRIP_CITY=[[717,'Hwy 17 at 52 St','Tsawwassen · looking east'],[727,'Ladner','Hwy 17A · at Ladner Trunk Rd'],[31,'Tunnel south approach','Hwy 99 · Massey Tunnel'],[30,'Massey Tunnel (Deas)','Hwy 99 · south end'],
+  [29,'Steveston Hwy','Hwy 99 · north end of the tunnel'],[309,'Cambie Rd','Hwy 99 · Richmond'],[70,'Oak St Bridge','Oak St at 70 Ave · looking south']];
+const evPts=e=>{const o=[],w=c=>{if(Array.isArray(c))typeof c[0]==='number'?o.push({lon:+c[0],lat:+c[1]}):c.forEach(w)};w(e.geography&&e.geography.coordinates);return o};
+/* a long report counts when any part of it is on the route; far = the drive goes on past Vancouver to Squamish */
+function onCity(e,far){const rd=(e.roads||[]).map(r=>r.name||'').join(' '),d=String(e.description||''),is=n=>new RegExp('Highway '+n+'(?![0-9A-Z])').test(rd);
+  return evPts(e).some(p=>is('17')&&p.lat<49.065&&p.lon<-123.03||is('17A')||is('99')&&p.lat>49.095&&p.lat<(far?49.76:49.24)&&p.lon<-123.045
+    ||far&&is('1')&&p.lat>49.32&&p.lon<-123.115
+    ||/Other Roads/.test(rd)&&(p.lat>49.19&&p.lat<49.3&&p.lon<-123.11&&/Oak St|Granville|Marine Dr|41st|4th Ave|Dunbar|Alma|Discovery/i.test(d)
+      ||far&&p.lat>49.28&&p.lon<-123.11&&/Highway (1|99)(?!\d)|Lions Gate|Georgia St|Causeway|Taylor Way|Marine Dr/i.test(d)))}
+/* one entry per drive. kn: wind in knots at the water; snow: always show the snow line; ord: which way the reports sort */
+const TRIPS={
+  bigwhite:{icon:'🏔',menu:'Drive to Big White (Coquihalla)',stops:['Tsawwassen','Coquihalla','Kelowna','Big White'],there:'Drive up instead',snow:true,cams:TRIP_CAMS,wx:TRIP_WX,bbox:'-123.2,48.95,-118.8,50.3',on:onRoute,ord:'lon'},
+  jericho:{icon:'⛵',menu:'Drive to Jericho Sailing Centre',stops:['Tsawwassen','Massey Tunnel','Oak St Bridge','Jericho Sailing Centre'],there:'Drive there instead',
+    cams:[...TRIP_CITY.slice(0,5),[1115,'Blundell Rd','Hwy 99 · Richmond'],...TRIP_CITY.slice(5)],
+    wx:[{n:'Tsawwassen',lat:49.01,lon:-123.08},{n:'Richmond',lat:49.17,lon:-123.09},{n:'Vancouver',lat:49.25,lon:-123.13},{n:'Jericho Beach',lat:49.277,lon:-123.2,kn:true}],
+    bbox:'-123.3,48.95,-122.95,49.3',on:e=>onCity(e,false),ord:'lat'},
+  squamish:{icon:'🧗',menu:'Drive to Squamish (Sea to Sky)',stops:['Tsawwassen','Massey Tunnel','Lions Gate','Horseshoe Bay','Squamish'],there:'Drive there instead',
+    cams:[...TRIP_CITY,[19,'Georgia St','Stanley Park · looking downtown'],[18,'Lions Gate Bridge','North end · looking south'],[21,'Taylor Way','At Marine Dr'],[662,'Hwy 1 at Taylor Way','West Vancouver · looking west'],[1070,'Horseshoe Bay','Hwy 99 · at Hwy 1'],
+      [765,'Lions Bay','Hwy 99 · looking north'],[180,'Furry Creek','Hwy 99 · 12 km south of Squamish'],[521,'Britannia Beach','Hwy 99 · looking north'],[1063,'Squamish','Hwy 99 at Valley Dr']],
+    wx:[{n:'Tsawwassen',lat:49.01,lon:-123.08},{n:'Vancouver',lat:49.25,lon:-123.13},{n:'Horseshoe Bay',lat:49.375,lon:-123.27},{n:'Lions Bay',lat:49.457,lon:-123.237},{n:'Britannia Beach',lat:49.624,lon:-123.206},{n:'Squamish',lat:49.695,lon:-123.155,kn:true}],
+    bbox:'-123.4,48.95,-122.95,49.8',on:e=>onCity(e,true),ord:'lat'}};
+/* what is loaded, kept per drive so switching between them doesn't mix or reload */
+const tripSt={},tripOf=id=>tripSt[id]||(tripSt[id]={id,wx:null,ev:null,at:0,err:'',work:false});
+let trip=tripOf('bigwhite');
+const tripBack=()=>!!(cfg.tripBack||{})[trip.id];
 /* red = DriveBC calls it major, or the road is closed */
 const evMajor=e=>/MAJOR/.test(e.severity||'')||(e.roads||[]).some(r=>r.state==='CLOSED');
 const evIcon=e=>(e.roads||[]).some(r=>r.state==='CLOSED')?'⛔':e.event_type==='CONSTRUCTION'?'🚧':evMajor(e)?'⚠️':e.event_type==='WEATHER_CONDITION'||/snow|ice|icy|slip|slush|fog|frost/i.test(e.description||'')?'❄️':'⚠️';
@@ -942,7 +1008,7 @@ function condRow([road,L]){if(L.length<2)return evRow(L[0]);const seen=new Map()
   L.forEach(e=>evParts(e).what.split(/, | and /).forEach(x=>seen.set(x.toLowerCase(),x)));
   const all=[...seen.keys()].sort((a,b)=>condRank(a)-condRank(b)).join(', ');
   return `<button class="tevr" data-f data-k="trc-${esc(road)}" data-act="tripCond" data-r="${esc(road)}"><span class="ti">❄️</span><span class="tb"><b>${road?esc(road)+' · ':''}${esc(all[0].toUpperCase()+all.slice(1))}</b><small>${L.length} stretches</small></span><span class="tmore">›</span></button>`}
-function tripCondOpen(road,k){const L=(cfg.tripRev?trip.ev.slice().reverse():trip.ev).filter(e=>isCond(e)&&((e.roads||[])[0]?.name||'')===road);if(!L.length)return;
+function tripCondOpen(road,k){const L=(tripBack()?trip.ev.slice().reverse():trip.ev).filter(e=>isCond(e)&&((e.roads||[])[0]?.name||'')===road);if(!L.length)return;
   trModal('#ffb020',`<div class="et">❄️ ${esc(road||'Road conditions')}</div>${L.map(e=>{const p=evParts(e),u=/Last update: (.*?\d\s*[ap]m)/i.exec(p.full);return `<p><b>${esc(p.what)}</b><br>${[p.where,p.more].filter(Boolean).map(esc).join('. ')}${u?`<br><small>Updated ${esc(u[1])}</small>`:''}</p>`}).join('')}`,k)}
 /* red first, then road conditions, then the routine road work folded into one line */
 function tripReports(ord){const L=ord(trip.ev),red=L.filter(evMajor),rest=L.filter(e=>!evMajor(e)),cond=rest.filter(e=>e.event_type!=='CONSTRUCTION'),work=rest.filter(e=>e.event_type==='CONSTRUCTION'),g=a=>a.length?`<div class="trgrid">${a.map(evRow).join('')}</div>`:'';
@@ -955,23 +1021,24 @@ function trModal(c,html,k){const M=$('#modal');modalReturn=k||'';
   M.innerHTML=`<form class="evd trd" style="--c:${c}">${html}<div class="mbtns"><button type="button" class="btn" data-f data-k="evd-close">Close</button></div></form>`;
   M.hidden=false;M.querySelector('form').addEventListener('submit',x=>x.preventDefault());M.onclick=x=>{if(x.target===M)close()};
   const b=M.querySelector('button');b.addEventListener('click',close);b.focus({preventScroll:true})}
-function loadTrip(force){if(!force&&Date.now()-trip.at<10*60e3)return;trip.at=Date.now();
-  const q='latitude='+TRIP_WX.map(x=>x.lat).join(',')+'&longitude='+TRIP_WX.map(x=>x.lon).join(',');
-  fetch('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&hourly=snowfall&forecast_days=2&timezone=America%2FVancouver')
-    .then(r=>r.json()).then(j=>{trip.wx=Array.isArray(j)?j:[j];if(view==='trip')render()}).catch(()=>{trip.err='Can’t load the mountain forecast right now.';if(view==='trip')render()});
+function loadTrip(){const t=trip,T=TRIPS[t.id];if(Date.now()-t.at<10*60e3)return;t.at=Date.now();
+  const show=()=>{if(view==='trip'&&trip===t)render()},q='latitude='+T.wx.map(x=>x.lat).join(',')+'&longitude='+T.wx.map(x=>x.lon).join(',');
+  fetch('https://api.open-meteo.com/v1/forecast?'+q+'&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&hourly=snowfall,precipitation&forecast_days=2&timezone=America%2FVancouver')
+    .then(r=>r.json()).then(j=>{const L=Array.isArray(j)?j:[j];if(!L[0]||!L[0].daily)throw 0;t.wx=L;show()}).catch(()=>{t.err='Can’t load the forecast right now.';show()});
   /* DriveBC road events (closures, incidents, chain-ups) from the BC Open511 feed */
-  fetch('https://api.open511.gov.bc.ca/events?format=json&status=ACTIVE&bbox=-123.2,48.95,-118.8,50.3&limit=500')
-    .then(r=>r.json()).then(j=>{trip.ev=(j.events||[]).filter(onRoute).sort((a,b)=>((evPt(a)||{}).lon||0)-((evPt(b)||{}).lon||0));if(view==='trip')render()})
-    .catch(()=>{trip.ev='err';if(view==='trip')render()})}
-function renderTrip(M){loadTrip();const rev=!!cfg.tripRev,ord=a=>rev?a.slice().reverse():a;const src=id=>`https://www.drivebc.ca/images/${id}.jpg?t=${Math.floor(Date.now()/3e5)}`;
-  const wx=trip.wx?ord(TRIP_WX.map((p,i)=>[p,i])).map(([p,i])=>{const w=trip.wx[i];if(!w||!w.daily)return '';const d=w.daily,c=w.current||{},h=(w.hourly&&w.hourly.snowfall||[]),now=new Date().getHours(),snow12=Math.round(h.slice(now,now+12).reduce((a,b)=>a+(b||0),0)*10)/10;
+  fetch('https://api.open511.gov.bc.ca/events?format=json&status=ACTIVE&bbox='+T.bbox+'&limit=500')
+    .then(r=>r.json()).then(j=>{t.ev=(j.events||[]).filter(T.on).sort((a,b)=>((evPt(a)||{})[T.ord]||0)-((evPt(b)||{})[T.ord]||0));show()})
+    .catch(()=>{t.ev='err';show()})}
+function renderTrip(M){loadTrip();const T=TRIPS[trip.id],rev=tripBack(),ord=a=>rev?a.slice().reverse():a;const src=id=>`https://www.drivebc.ca/images/${id}.jpg?t=${Math.floor(Date.now()/3e5)}`;
+  const wx=trip.wx?ord(T.wx.map((p,i)=>[p,i])).map(([p,i])=>{const w=trip.wx[i];if(!w||!w.daily)return '';const d=w.daily,c=w.current||{},H=w.hourly||{},now=new Date().getHours(),next12=h=>Math.round((h||[]).slice(now,now+12).reduce((a,b)=>a+(b||0),0)*10)/10,snow12=next12(H.snowfall),snow2=Math.round(d.snowfall_sum[1]*10)/10,
+      dir=['N','NE','E','SE','S','SW','W','NW'][Math.round((c.wind_direction_10m||0)/45)%8],kn=v=>Math.round((v||0)/1.852);
     return `<div class="twx"><b>${esc(p.n)}</b><div class="tnow">${wxIcon(c.weather_code)} ${Math.round(c.temperature_2m)}°</div><small>Today ${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}° · 💧${d.precipitation_probability_max[0]||0}%</small>
-      <small class="${snow12>=2?'snowy':''}">❄ ${snow12} cm next 12 h · tomorrow ${Math.round(d.snowfall_sum[1]*10)/10} cm</small><small>💨 ${Math.round(c.wind_speed_10m||0)} km/h</small></div>`}).join(''):`<div class="emptyc">${trip.err||'⏳ Loading mountain forecast…'}</div>`;
+      ${T.snow||snow12||snow2?`<small class="${snow12>=2?'snowy':''}">❄ ${snow12} cm next 12 h · tomorrow ${snow2} cm</small>`:`<small>☔ ${next12(H.precipitation)} mm next 12 h</small>`}${p.kn?`<small class="wkn">💨 ${dir} ${kn(c.wind_speed_10m)} knots, gusts ${kn(c.wind_gusts_10m)}</small>`:`<small>💨 ${Math.round(c.wind_speed_10m||0)} km/h</small>`}</div>`}).join(''):`<div class="emptyc">${trip.err||'⏳ Loading forecast…'}</div>`;
   const ev=trip.ev==='err'?'<div class="tev0">Road reports didn’t load here. Check <b>drivebc.ca</b> before you go.</div>':!trip.ev?'<div class="tev0">⏳ Loading DriveBC road reports…</div>'
     :trip.ev.length?tripReports(ord):'<div class="tev0">✅ No DriveBC road events on the route right now.</div>';
-  M.innerHTML=`<div class="trip"><div class="wkbar"><button class="btn" data-f data-k="trback" data-act="go" data-v="today">‹ Back</button><b>🏔 ${rev?'Big White → Kelowna → Coquihalla → Tsawwassen':'Tsawwassen → Coquihalla → Kelowna → Big White'}</b><button class="btn pri" data-f data-k="trrev" data-act="tripRev">⇄ ${rev?'Drive up instead':'Drive home instead'}</button><button class="btn" data-f data-k="trlocal" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="trre" data-act="tripRefresh">🔄 Refresh</button></div>
-    <div class="twxs">${wx}</div><div class="tevs">${ev}</div>
-    <div class="tcams">${ord(TRIP_CAMS).map(([id,n,s],i)=>`<figure data-f data-k="tc-${id}" tabindex="-1"><span class="no">${i+1}</span><img src="${src(id)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(n)}<small>${esc(s)}</small></figcaption></figure>`).join('')}</div>
+  M.innerHTML=`<div class="trip"><div class="wkbar"><button class="btn" data-f data-k="trback" data-act="go" data-v="today">‹ Back</button><b>${T.icon} ${ord(T.stops).join(' → ')}</b><button class="btn pri" data-f data-k="trrev" data-act="tripRev">⇄ ${rev?T.there:'Drive home instead'}</button><button class="btn" data-f data-k="trlocal" data-act="camShow">📷 Local cams</button><button class="btn" data-f data-k="trre" data-act="tripRefresh">🔄 Refresh</button></div>
+    <div class="twxs" style="--n:${T.wx.length}">${wx}</div><div class="tevs">${ev}</div>
+    <div class="tcams">${ord(T.cams).map(([id,n,s],i)=>`<figure data-f data-k="tc-${id}" tabindex="-1"><span class="no">${i+1}</span><img src="${src(id)}" alt="" onerror="this.parentNode.classList.add('bad')" onload="this.parentNode.classList.remove('bad')"><figcaption>${esc(n)}<small>${esc(s)}</small></figcaption></figure>`).join('')}</div>
     <p class="hint">DriveBC cameras update every 15–30 minutes. Forecast: Open-Meteo for each spot along the drive. Always check drivebc.ca before you leave.</p></div>`}
 /* ---------- TeamSnap: coach messages and schedule changes, read by the Google script from TeamSnap's emails ---------- */
 const ts={items:[],at:0,err:'',busy:false};
@@ -1074,7 +1141,7 @@ function form(title,fields,onSave,onDelete){
     if(f.type==='days')return `<label>${f.label}</label><div class="chips" data-field="${f.name}">${[1,2,3,4,5,6,0].map(d=>`<button type="button" class="chip${f.value.includes(d)?' on':''}" data-f data-v="${d}">${DN[d]}</button>`).join('')}</div>`;
     if(f.type==='pick')return `<label>${f.label}</label><div class="chips" data-field="${f.name}" data-single>${f.options.map(o=>`<button type="button" class="chip${o.v==f.value?' on':''}${o.sw?' sw':''}" ${o.c?`style="--c:${o.c}"`:''} data-f data-v="${esc(o.v)}">${o.sw?'':esc(o.l)}</button>`).join('')}</div>`;
     if(f.type==='textarea')return `<label>${f.label}<textarea name="${f.name}" data-f>${esc(f.value)}</textarea></label>`;
-    return `<label>${f.label}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value)}" data-f ${f.ph?`placeholder="${esc(f.ph)}"`:''} autocomplete="off"></label>`}).join('');
+    return `<label>${f.label}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value)}" data-f ${f.step?`step="${f.step}" `:''}${f.min!=null?`min="${f.min}" `:''}${f.ph?`placeholder="${esc(f.ph)}"`:''} autocomplete="off"></label>`}).join('');
   const M=$('#modal');
   M.innerHTML=`<form><h3>${esc(title)}</h3>${html}<div class="mbtns">${onDelete?'<button type="button" class="btn red" data-f data-mact="del">Delete</button>':''}<button type="button" class="btn" data-f data-mact="cancel">Cancel</button><button type="submit" class="btn pri" data-f>Save</button></div></form>`;
   M.hidden=false;
@@ -1098,6 +1165,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeou
 const ACT={
   /* an empty box is ticked straight away when it's clear who did it; otherwise (or when someone is already there) the box opens */
   chore(b){const c=data.chores.find(x=>x.id===b.dataset.id);if(!c)return;const day=b.dataset.d,L=doneList(c,new Date(day+'T12:00')),m=b.dataset.m;
+    if(timed(c)){choreTime(c,day);return}
     if(timesOf(c)===1){
       if(eachDoes(c)&&m&&!L.flat().includes(m)&&L.length<needOf(c)){setDone(c,day,[...L,[m]]);toast(`Nice ${who(m).name}! +${c.pts||1} ⭐`);return}
       if(!L.length&&c.member&&!eachDoes(c)){const P=peopleOf(c);setDone(c,day,[P]);toast(`Nice! +${r2((c.pts||1)/P.length)} ⭐${P.length>1?' each':''}`);return}}
@@ -1124,6 +1192,7 @@ const ACT={
   clearKind(b){const k=b.dataset.kind;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Press again to delete them all';return}
     if(k==='chores'){data.chores=[];data.choreDone={};data.paid={}}else data[k]=[];change();toast('Deleted')},
   camToggle(){data.camsOff=!data.camsOff;change()},
+  cycleToggle(){cfg.cycleOff=!cfg.cycleOff;saveLocal();render()},
   camShow(){camsOpen()},
   gearMenu(){gearMenu()},
   login(){const u=($('#lgu').value||'').trim();if(!/^https:\/\/script\.google(usercontent)?\.com\/.+[?&]k=/.test(u)){toast('Paste the whole link, ending in ?k=…');return}
@@ -1146,12 +1215,13 @@ const ACT={
   tripEv(b){const e=trip.ev&&trip.ev[+b.dataset.i];if(e)tripEvOpen(e,b.dataset.k)},
   tripCond(b){if(Array.isArray(trip.ev))tripCondOpen(b.dataset.r,b.dataset.k)},
   tripWork(){trip.work=!trip.work;render()},
-  tripRev(){cfg.tripRev=!cfg.tripRev;saveLocal();render()},
+  tripRev(){cfg.tripBack={...cfg.tripBack,[trip.id]:!tripBack()};saveLocal();render()},
   camMenu(b){const r=b.getBoundingClientRect(),M=$('#modal');modalReturn='camsbtn';
-    M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button><button class="gi" data-f data-k="cm-trip" data-cm="trip">🏔 Drive to Big White (Coquihalla)</button></div>`;
-    M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else go('trip')};
+    M.className='gm';M.innerHTML=`<div class="gmenu" style="top:${Math.round(r.bottom+6)}px;left:${Math.round(Math.min(r.left,innerWidth-330))}px"><button class="gi" data-f data-k="cm-local" data-cm="local">📷 Local cams (Tsawwassen)</button>${Object.entries(TRIPS).map(([id,t])=>`<button class="gi" data-f data-k="cm-${id}" data-cm="${id}">${t.icon} ${t.menu}</button>`).join('')}</div>`;
+    M.hidden=false;fitMenu(M);M.onclick=e=>{const x=e.target.closest('[data-cm]');if(!x){if(!e.target.closest('.gmenu'))close();return}close();if(x.dataset.cm==='local')camsOpen();else{trip=tripOf(x.dataset.cm);go('trip')}};
     M.querySelector('.gi').focus()},
-  starValue(){form('Money per star',[{name:'v',type:'number',label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{const n=Math.max(0,+v.v||0);data.starValue=n;change();toast('⭐ = '+money(n))})},
+  starValue(){form('Money per star',[{name:'v',type:'number',step:'0.01',min:0,label:'Dollars for each ⭐ (a 2 ⭐ chore pays double)',value:starVal()}],v=>{if(v.v===''){toast('Type an amount, or 0 for no money');return false}const n=r2(Math.max(0,+v.v||0));data.starValue=n;change();toast('⭐ = '+money(n))})},
+  starStep(b){data.starValue=r2(Math.max(0,starVal()+ +b.dataset.d));change()},
   setAll(){setSec='';render();focusFirst()},
   setTheme(b){const k=b.dataset.t;try{localStorage.setItem('fp-theme',k)}catch(e){}applyTheme(k);render();const f=$(`[data-k="thm-${k}"]`);f&&f.focus()},
   async invite(b){if(!cfg.backend){toast('Connect the Google script first');return}
@@ -1217,7 +1287,7 @@ function taskForm(x){form(x.id?'Edit to do':'New to do',[{name:'title',label:'Wh
   v=>{if(!v.title)return false;if(x.id)Object.assign(x,v);else data.tasks.push(Object.assign({id:uid(),done:false},v));change()},x.id&&(()=>{data.tasks=data.tasks.filter(t=>t!==x);change()}))}
 function binsForm(){const c=data.chores.find(x=>x.pickup)||{title:'🗑 Bins out (garbage, green can, recycling)',member:'',pickup:'',pts:1};
   form('🗑 Garbage night',[{name:'pickup',type:'pick',label:'Your City of Delta pickup day (bins out by 7 am). The chore shows the evening before, and moves a day after a stat holiday.',value:c.pickup,options:[1,2,3,4,5].map(n=>({v:n,l:DNL[n]}))},
-    ...whoFields(c,'Who takes them out (pick one or more)'),{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))}],
+    ...whoFields(c,'Who takes them out (pick one or more)'),{name:'title',label:'Chore name',value:c.title},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:PTS.map(n=>({v:n,l:n+' ⭐'}))}],
     v=>{if(!v.pickup)return false;const {people,share}=v;delete v.people;delete v.share;setPeople(c,people,share);v.pts=+v.pts;v.pickup=+v.pickup;v.days=[];if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));change();toast('Garbage night is set')},
     c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 /* reorder within the chores of the same person (that's how the chart groups them) */
@@ -1256,16 +1326,32 @@ function choreDay(c,day,pick){const d=new Date(day+'T12:00'),T=timesOf(c),need=n
     else if(D.k==='cdback')choreDay(c,day);
     else if(D.k==='cddone')close()});
   const f=fm.querySelector(pick?'[data-do]':L.length?(room||opened?'[data-add]':'[data-k="cddone"]'):'[data-add],[data-k="cdtog"]')||fm.querySelector('[data-k="cddone"]');f&&f.focus()}
+/* one day's box for a chore paid by time: − and + minutes for each person */
+function choreTime(c,day,key){const d=new Date(day+'T12:00'),M=$('#modal'),L=doneList(c,d),P=peopleOf(c),stars=x=>r2(L.reduce((s,g)=>s+(g.includes(x)?perTime(c)/g.length:0),0));
+  if(M.hidden){const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||''}
+  const on=[...new Set(L.flat())],ppl=[...P,...data.members.map(m=>m.id).filter(x=>!P.includes(x))].filter(x=>!on.includes(x));
+  M.innerHTML=`<form><h3>${esc(c.title)} · ${DNL[d.getDay()]} ${d.getDate()}</h3><p class="dnow">${c.pts||1} ⭐ for every ${c.mins} minutes.</p>
+    ${on.map(x=>`<label>${who(x).emoji} ${esc(who(x).name)} · ${hrs(minsBy(c,d,x))} · ${stars(x)} ⭐</label><div class="chips"><button type="button" class="chip" data-f data-k="ct-less-${x}" data-less="${x}" style="--c:${who(x).color}">− ${c.mins} min</button><button type="button" class="chip" data-f data-k="ct-more-${x}" data-more="${x}" style="--c:${who(x).color}">＋ ${c.mins} min</button></div>`).join('')}
+    ${ppl.length?`<label>${on.length?'Someone else?':'Who did it?'}</label><div class="chips">${ppl.map(x=>`<button type="button" class="chip" data-f data-k="ct-more-${x}" data-more="${x}" style="--c:${who(x).color}">＋ ${who(x).emoji} ${esc(who(x).name)}</button>`).join('')}</div>`:''}
+    <div class="mbtns"><button type="button" class="btn pri" data-f data-k="ctdone">Done</button></div></form>`;
+  M.hidden=false;const fm=M.querySelector('form');fm.addEventListener('submit',e=>e.preventDefault());
+  fm.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset,L=doneList(c,d),x=D.more||D.less;
+    if(D.k==='ctdone'){close();return}if(!x)return;
+    if(D.more){if(timesBy(c,d,x)*c.mins>=720){toast('That’s 12 hours already');return}L.push([x])}
+    else{const i=L.map(g=>g.includes(x)).lastIndexOf(true);if(i<0)return;L[i]=L[i].filter(y=>y!==x)}
+    setDone(c,day,L);choreTime(c,day,D.k)});
+  const f=key&&(fm.querySelector(`[data-k="${CSS.escape(key)}"]`)||fm.querySelector(`[data-k="${CSS.escape(key.replace('less','more'))}"]`))||fm.querySelector('[data-more]')||fm.querySelector('[data-k="ctdone"]');f&&f.focus()}
 /* the "who" part of the chore forms, and saving it */
 const whoFields=(c,label)=>[{name:'people',type:'people',label,value:peopleOf(c)},{name:'share',type:'pick',label:'When you pick more than one person',value:c.share?'1':'',options:[{v:'',l:'Each does it, full stars each'},{v:'1',l:'They do it together and split the stars'}]}];
 /* keep the first person first: an old tick stored as 1 means c.member, so if that person is taken off, write their id on those ticks */
 function setPeople(c,ids,share){const old=c.member,l=ids.includes(old)?[old,...ids.filter(x=>x!==old)]:ids;
   if(c.id&&old&&l[0]!==old)Object.keys(data.choreDone).forEach(k=>{if(k.slice(11)!==c.id)return;const v=data.choreDone[k];data.choreDone[k]=Array.isArray(v)?v.map(x=>x===1?old:x):typeof v==='string'?v:v?old:v});
   c.member=l[0]||'';c.also=l.slice(1);c.share=!!share&&l.length>1}
-function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},...whoFields(c,'Who (pick one or more, or 🙌 Anyone: whoever does it gets the stars)'),{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:[1,2,3,5].map(n=>({v:n,l:n+' ⭐'}))},
+function choreForm(c){form(c.id?'Edit chore':'New chore',[{name:'title',label:'Chore',value:c.title},...whoFields(c,'Who (pick one or more, or 🙌 Anyone: whoever does it gets the stars)'),{name:'days',type:'days',label:'Which days',value:c.days},{name:'pts',type:'pick',label:'Stars',value:c.pts||1,options:PTS.map(n=>({v:n,l:n+' ⭐'}))},
+  {name:'mins',type:'pick',label:'Those stars are for',value:timed(c)?+c.mins:'',options:[{v:'',l:'Each time it’s done'},...[...new Set([10,15,30,60,...(timed(c)?[+c.mins]:[])])].sort((a,b)=>a-b).map(n=>({v:n,l:`Every ${n} minutes`}))]},
   {name:'times',type:'pick',label:'Times a day',value:timesOf(c),options:[1,2,3,4].map(n=>({v:n,l:n===1?'Once':n+' times'}))},
   {name:'split',type:'pick',label:'When it’s more than once a day',value:c.split?'1':'',options:[{v:'',l:'Full stars each time'},{v:'1',l:'Split the stars across the times'}]}].concat(c.id?[{name:'move',type:'pick',label:'Order in the list',value:'',options:[{v:'',l:'Keep'},{v:'top',l:'⏫ Top'},{v:'up',l:'⬆ Up one'},{v:'down',l:'⬇ Down one'},{v:'bottom',l:'⏬ Bottom'}]}]:[]),
-  v=>{if(!v.title)return false;const mv=v.move,{people,share}=v;['move','people','share'].forEach(k=>delete v[k]);setPeople(c,people,share);v.pts=+v.pts;v.times=+v.times||1;v.split=v.split==='1';if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));if(mv)moveChore(c,mv);change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
+  v=>{if(!v.title)return false;const mv=v.move,{people,share}=v;['move','people','share'].forEach(k=>delete v[k]);setPeople(c,people,share);v.pts=+v.pts;v.mins=+v.mins||0;v.times=v.mins?1:+v.times||1;v.split=!v.mins&&v.split==='1';if(v.mins)c.share=false;if(c.id)Object.assign(c,v);else data.chores.push(Object.assign(c,{id:uid()},v));if(mv)moveChore(c,mv);change()},c.id&&(()=>{data.chores=data.chores.filter(x=>x!==c);change()}))}
 function noteForm(n){form(n.id?'Edit note':'New note',[{name:'text',type:'textarea',label:'Note',value:n.text},{name:'member',type:'member',label:'From',value:n.member,family:true},{name:'color',type:'pick',label:'Colour',value:n.color,options:NOTE_COLORS.map(c=>({v:c,c,sw:1}))}],
   v=>{if(!v.text)return false;if(n.id)Object.assign(n,v);else data.notes.unshift(Object.assign({id:uid()},v));change()},n.id&&(()=>{data.notes=data.notes.filter(x=>x!==n);change()}))}
 function memberForm(m){form(m.id?'Edit '+m.name:'Add person',[{name:'name',label:'Name',value:m.name},{name:'aka',label:'Nicknames in event titles (comma separated, e.g. Sammy, Sam)',value:m.aka||''},{name:'earns',type:'pick',label:'Earns money for stars (each ⭐ = '+money(starVal())+')',value:earns(m)?'1':'0',options:[{v:'1',l:'💵 Yes'},{v:'0',l:'No'}]},{name:'minPts',type:'number',label:'Stars needed each week before any money is paid (leave empty for none)',value:m.minPts||''},{name:'emoji',type:'pick',label:'Picture',value:m.emoji,options:EMOJI.map(e=>({v:e,l:e}))},{name:'color',type:'pick',label:'Colour',value:m.color,options:COLORS.map(c=>({v:c,c,sw:1}))}],
@@ -1734,17 +1820,26 @@ document.addEventListener('keydown',e=>{
   if(!typing&&(k==='Enter'||e.keyCode===23)){const el=document.activeElement;if(el&&el.matches('[data-f]')&&!el.matches('button')){e.preventDefault();if(el.dataset.act==='evOpen'&&!e.repeat)el.click()}}
 });
 /* ---------- webcam screensaver: after a while with nobody using it, 4 local cameras show for a bit, then the planner returns ---------- */
-/* two pages of 4, taking turns (DriveBC + BC Ferries still images, refreshed every 30 s) */
+/* three pages of 4, taking turns (still images from DriveBC and Tsawwassen Springs, refreshed every 30 s) */
+const CAM_SPRINGS={name:'Tsawwassen Springs golf course',url:'https://camera.tsawwassensprings.ca/axis-cgi/jpg/image.cgi?resolution=800x600'};
 const CAMS_DEFAULT=[
-  {name:'Massey Tunnel (Deas)',url:'https://www.drivebc.ca/images/30.jpg'},
-  {name:'Hwy 17 at 52 St, Tsawwassen',url:'https://www.drivebc.ca/images/718.jpg'},
-  {name:'Tsawwassen ferry terminal',url:'https://ccimg.bcferries.com/cc/support/terminals/cam3_TSA.jpg'},
+  {name:'Hwy 17 at 52 St, looking west',url:'https://www.drivebc.ca/images/716.jpg'},
+  {name:'Hwy 17 at 52 St, looking east',url:'https://www.drivebc.ca/images/717.jpg'},
+  {name:'Hwy 17 at 52 St, looking south',url:'https://www.drivebc.ca/images/718.jpg'},
+  CAM_SPRINGS,
+  {name:'Hwy 17 at 56 St, looking west',url:'https://www.drivebc.ca/images/699.jpg'},
+  {name:'Hwy 17 at 56 St, looking east',url:'https://www.drivebc.ca/images/700.jpg'},
+  {name:'Hwy 17 at 56 St, looking south',url:'https://www.drivebc.ca/images/534.jpg'},
   {name:'Mud Bay, Boundary Bay',url:'https://www.drivebc.ca/images/313.jpg'},
-  {name:'Alex Fraser Bridge',url:'https://www.drivebc.ca/images/91.jpg'},
-  {name:'Lions Gate Bridge',url:'https://www.drivebc.ca/images/18.jpg'},
+  {name:'Massey Tunnel (Deas)',url:'https://www.drivebc.ca/images/30.jpg'},
   {name:'Massey Tunnel south approach',url:'https://www.drivebc.ca/images/31.jpg'},
-  {name:'Tsawwassen ferry berths',url:'https://ccimg.bcferries.com/cc/support/terminals/cam4_TSA.jpg'}];
-const camList=()=>data.cams&&data.cams.length?data.cams:CAMS_DEFAULT;
+  {name:'Alex Fraser Bridge',url:'https://www.drivebc.ca/images/91.jpg'},
+  {name:'Lions Gate Bridge',url:'https://www.drivebc.ca/images/18.jpg'}];
+/* saving the webcam form in ⚙ stores the whole list, even if only the minutes changed. A saved copy of the first built-in list
+   gets today's list; in any other saved list only the old ferry terminal cam is swapped */
+const CAMS_OLD='30 718 cam3_TSA 313 91 18 31 cam4_TSA';
+const camList=()=>{const L=data.cams;if(!L||!L.length||L.map(c=>c.url.replace(/^.*\/|\.jpg$/g,'')).join(' ')===CAMS_OLD)return CAMS_DEFAULT;
+  return L.map(c=>c.name==='Tsawwassen ferry terminal'&&/cam3_TSA\.jpg$/.test(c.url)?CAM_SPRINGS:c)};
 const camsOn=()=>!data.camsOff&&camList().length>0;
 const camCfg=()=>({idle:data.camIdle||10,show:data.camShow||60});
 let idleSince=Date.now(),camPage=0,camTimer=0,camRefresh=0;
@@ -1754,8 +1849,8 @@ function camsOpen(){if(locked())return;const el=$('#cams'),L=camList(),n=Math.ma
   el.style.gridTemplateRows=set.length>2?'1fr 1fr':'1fr';el.style.gridTemplateColumns=set.length>1?'1fr 1fr':'1fr';
   el.hidden=false;clearInterval(camRefresh);camRefresh=setInterval(()=>{el.querySelectorAll('img').forEach(i=>i.src=src(i.dataset.u));const k=el.querySelector('.clk');if(k)k.textContent=hm(new Date())},30e3);
   clearTimeout(camTimer);camTimer=setTimeout(camsClose,camCfg().show*1000)}
-function camsClose(){const el=$('#cams');if(el.hidden)return;el.hidden=true;el.innerHTML='';clearInterval(camRefresh);clearTimeout(camTimer);idleSince=Date.now()}
-function activity(){idleSince=Date.now();if(!$('#cams').hidden){camsClose();return true}return false}
+function camsClose(){const el=$('#cams');if(el.hidden)return;el.hidden=true;el.innerHTML='';clearInterval(camRefresh);clearTimeout(camTimer);idleSince=Date.now();cyReset()}
+function activity(){idleSince=Date.now();cyReset();if(!$('#cams').hidden){camsClose();return true}return false}
 /* a key while the cameras show only brings the planner back */
 addEventListener('keydown',e=>{if(!$('#cams').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();e.stopImmediatePropagation();if(e.key==='ArrowLeft')camPage+=Math.max(1,Math.ceil(camList().length/4))-2;camsOpen();return}
   if(activity()){e.preventDefault();e.stopImmediatePropagation()}},true);
@@ -1763,6 +1858,36 @@ addEventListener('keydown',e=>{if(!$('#cams').hidden&&(e.key==='ArrowRight'||e.k
 $('#cams').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;const a=b.dataset.cam;
   if(a==='exit')camsClose();else{if(a==='prev')camPage+=Math.max(1,Math.ceil(camList().length/4))-2;camsOpen()}});
 setInterval(()=>{if(camsOn()&&$('#cams').hidden&&$('#modal').hidden&&!TOUCH&&Date.now()-idleSince>camCfg().idle*60e3)camsOpen()},15e3);
+
+/* ---------- when nobody is using it, move on to the next tab, with somebody from the family's activities crossing the
+   bottom of the screen as a progress bar (the idea is Snowglass's countdown riders) ----------
+   It runs between the webcam turns: changing tabs by itself does not count as use, so the webcams still come on time. */
+const CY_EVERY=45,CY_READ=300;   /* seconds: per tab, and before leaving a road trip or Settings */
+let RIDERS=[];   /* filled from js/riders.js, which comes after the first screen is up */
+function cyLoad(l){RIDERS=l.slice();for(let i=RIDERS.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[RIDERS[i],RIDERS[j]]=[RIDERS[j],RIDERS[i]]}}   /* a new order each start */
+let cyAt=Date.now(),cyRide=0,cyNext='',cyFrom='';
+function cyOff(){const e=$('#cyc');if(!e.hidden){e.hidden=true;e.innerHTML=''}}
+function cyReset(){cyAt=Date.now();cyOff()}
+/* a tab with nothing on it is not worth a turn */
+const cyHas=k=>k==='settings'?false:k==='chores'?data.chores.length>0:k==='tasks'?data.tasks.some(x=>!x.done):k==='notes'?data.notes.length>0:
+  k==='team'?!!cfg.backend&&ts.items.some(tsShown):k==='school'?!!cfg.backend&&sc.items.some(x=>disShown('school',x)):k==='shop'?!!cfg.backend&&groc.items.length>0:true;
+function cyPick(){const n=VIEWS.length,i=VIEWS.findIndex(v=>v[0]===view),from=view==='settings'?-1:i;
+  for(let j=1;j<=n;j++){const v=VIEWS[(from+j+n)%n];if(cyHas(v[0]))return v}return VIEWS[0]}
+function cyShow(ms){const e=$('#cyc'),[name,ground,svg,w=64]=RIDERS[cyRide%RIDERS.length]||['','road',''],v=cyPick(),fs=name==='freestyle';cyNext=v[0];cyFrom=view;
+  e.className='g-'+ground;e.style.setProperty('--all',ms+'ms');e.style.setProperty('--lap',ms/2+'ms');
+  e.innerHTML=`<div class="gnd"></div><div class="fill"></div><div class="path">${fs?'<div class="kick"><svg viewBox="0 0 70 26" preserveAspectRatio="none"><path d="M0 26Q46 24 68 1V26z" fill="#eaf4fc" stroke="#14202e" stroke-width="1.6"/></svg></div>':''}<div class="ride"><div class="who${fs?' air':''}" data-who="${name}" style="width:${w*7.35/48}vh"><svg viewBox="0 0 ${w} 48">${svg}</svg></div></div></div><div class="sign">Next: ${esc(v[1])}</div>`;
+  e.hidden=false}
+function cyTick(){const now=Date.now();
+  const on=!(cfg.cycleOff||TOUCH||narrow()||locked());document.body.classList.toggle('cy',on);
+  if(!on||document.hidden||busyD()||!$('#modal').hidden||!$('#cams').hidden){cyReset();return}
+  if(!$('#cyc').hidden&&view!==cyFrom)cyReset();   /* the page was changed another way */
+  const left=cyAt+(view==='settings'||!VIEWS.some(v=>v[0]===view)?CY_READ:CY_EVERY)*1000-now;
+  if(left<=0){const v=$('#cyc').hidden||!cyHas(cyNext)?cyPick()[0]:cyNext;cyReset();cyRide++;if(v!==view)go(v);cyShow(CY_EVERY*1000)}
+  else if(left<=CY_EVERY*1000&&now-cyAt>1200&&$('#cyc').hidden)cyShow(left)}   /* a short wait, so it isn't redrawn at every press of the remote */
+setInterval(cyTick,500);
+/* a mouse or a scroll wheel counts as use too (a page changing under a still mouse does not) */
+let cyXY='';addEventListener('mousemove',e=>{const p=e.screenX+','+e.screenY;if(cyXY&&p!==cyXY){idleSince=Date.now();cyReset()}cyXY=p},{passive:true});
+addEventListener('wheel',()=>{idleSince=Date.now();cyReset()},{passive:true});
 
 /* ---------- phone remote (same idea as Snowglass: messages go through ntfy.sh) ---------- */
 const RELAY='https://ntfy.sh/';
@@ -1778,12 +1903,12 @@ function phoneAdd(a){const t=String(a.title||'').trim().slice(0,200),who=data.me
   if(a.kind==='chore'){
     const days=(Array.isArray(a.days)?a.days:[0,1,2,3,4,5,6]).map(Number).filter(d=>d>=0&&d<=6);
     const ids=Array.isArray(a.members)?data.members.map(m=>m.id).filter(x=>a.members.includes(x)):who?[who]:[],nms=ids.map(x=>mem(x).name).join(' + ');
-    data.chores.push({id:uid(),title:t,member:ids[0]||'',also:ids.slice(1),share:!!a.share&&ids.length>1,days:days.length?days:[0,1,2,3,4,5,6],pts:[1,2,3,5].includes(+a.pts)?+a.pts:1});change();return ids.length?`⭐ Chore for ${nms}: ${t}`:`🙌 Up-for-grabs chore: ${t}`}
+    data.chores.push({id:uid(),title:t,member:ids[0]||'',also:ids.slice(1),share:!!a.share&&ids.length>1,days:days.length?days:[0,1,2,3,4,5,6],pts:PTS.includes(+a.pts)?+a.pts:1});change();return ids.length?`⭐ Chore for ${nms}: ${t}`:`🙌 Up-for-grabs chore: ${t}`}
   if(a.kind==='note'){data.notes.unshift({id:uid(),text:t,member:who,color:NOTE_COLORS[data.notes.length%NOTE_COLORS.length]});change();return `📝 Note added`}
   if(a.kind==='meal'){const k=MEALS.find(x=>x[0]===a.meal)||MEALS[2],d=okDay(a.day)?a.day:dkey(new Date());setMeal(d,k[0],t,typeof a.rid==='string'&&a.rid.length<80?a.rid:'');return `🍽 ${k[1]} ${new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}: ${t}`}
   data.tasks.push({id:uid(),done:false,title:t,member:who,due:okDay(a.due)?a.due:''});change();return `✅ To do for ${name}: ${t}`}
 function rState(){if(locked())return;if(!rLast||Date.now()-rLast>10*60e3)return;
-  const ws=addD(weekStart(new Date()),weekOff*7+dayOff),hid=cfg.hide||[];
+  const ws=firstDay(new Date()),hid=cfg.hide||[];
   const s={view,weekTxt:ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+addD(ws,6).toLocaleDateString(undefined,{month:'short',day:'numeric'}),
     people:[...data.members,FAMILY].map(p=>({id:p.id,name:p.name,emoji:p.emoji,color:p.color,hidden:hid.includes(p.id)}))};
   fetch(RELAY+rTopic,{method:'POST',body:'s:'+JSON.stringify(s)}).catch(()=>{})}
@@ -1932,6 +2057,7 @@ render();showSync();weather();
 firstLoad();
 if(busyD()){const w=setInterval(()=>{if(!busyD()){clearInterval(w);splashOff()}},200);setTimeout(()=>splashOff(),12e3)}else splashOff();
 /* the QR code maker comes after the first screen is up, so the planner doesn't wait for it */
+{const q=document.createElement('script');q.src='js/riders.js';q.onload=()=>{if(window.FP_RIDERS){cyLoad(FP_RIDERS);cyOff()}};document.body.appendChild(q)}
 {const q=document.createElement('script');q.src='js/qrcode.js';q.onload=()=>{hqrKey='';try{headerQr()}catch(e){}if(locked()||view==='settings')render()};document.body.appendChild(q)}
 })();
 </script>
