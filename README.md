@@ -17,7 +17,7 @@ Built the same way as Snowglass: one static web page (`index.html`), no build st
 | 📣 Team | TeamSnap messages and schedule changes from the last 30 days, per child (see "TeamSnap messages") |
 | 🎒 School | Summaries of the last 30 days of school emails, one column per kid (see "School emails") |
 | 🛒 Groceries | Your Microsoft To Do grocery list (OK ticks an item off). For a fridge photo and dinner ideas, scan the “Scan me” code at the top and tap 🛒 Grocery list |
-| 🏠 Home cams | Your own Wyze cameras, a new picture every 10 seconds. OK on a camera makes it the big one. Only on TVs in the same house (see "Home cams") |
+| 🏠 Home cams | Your own Wyze cameras, a new picture every 10 seconds. OK on a camera makes it the big one. On a phone or computer it opens the cameras' own page (see "Home cams") |
 | ⚙ | Family members, what each ⭐ is worth in dollars, Google connection, which calendar belongs to whom, phone QR code |
 
 Add `?view=week` (or `chores`, `tasks`, `notes`) to the address to start on another tab.
@@ -172,7 +172,7 @@ Privacy: emails about learning plans, counselling or therapy, and absence notice
 
 ## Home cams
 
-The 🏠 Home cams tab shows your own Wyze cameras on the TVs in the same house. [Wyze Bridge](https://github.com/IDisposable/docker-wyze-bridge) (free, unofficial) runs on a computer there that is always on and gets the pictures from the cameras. The TV app asks that computer for them over the home network. The pictures don't go through this site or Google.
+The 🏠 Home cams tab shows your own Wyze cameras. [Wyze Bridge](https://github.com/IDisposable/docker-wyze-bridge) (free, unofficial) runs on a computer there that is always on and gets the pictures from the cameras. The TV app asks that computer for them directly, over the home network or a private Tailscale network. The pictures don't go through this site or Google.
 
 1. On a Linux computer in that house (Ubuntu is fine), with Docker:
    ```
@@ -180,13 +180,27 @@ The 🏠 Home cams tab shows your own Wyze cameras on the TVs in the same house.
    cd family-planner/home-cams && ./setup.sh
    ```
    It asks for your Wyze sign-in and a free [Wyze API key](https://developer-api-console.wyze.com/#/apikey/view), and keeps both in `home-cams/.env` on that computer. It stops without changing anything if a port it needs is taken, and it limits how much of the computer the bridge can use. At the end it prints an address and a view code.
-2. In the planner, on a phone or computer: ⚙ → 📷 Webcams and idle → Home cams → Set up. Type the address, the view code and the camera names as they are in the Wyze app. These three are saved with the family's other settings, in your Google Drive.
+2. In the planner, on a phone or computer: ⚙ → 📷 Webcams and idle → Home cams → Set up. Type the addresses, the view code and the camera names as they are in the Wyze app. These three are saved with the family's other settings, in your Google Drive.
 3. Update the TV app to 1.4 or newer with `tv/Install-Planner-App.cmd`.
 
-- The view code opens the bridge's controls as well as its pictures, so treat it like a password. It only works on the home network. Never forward the bridge's ports on the router.
+- The view code opens the bridge's controls as well as its pictures, so treat it like a password. It only works on the home network and on your Tailscale network. Never forward the bridge's ports on the router.
 - Give the computer a fixed address in the router, or the TVs lose it when the address changes.
 - `./setup.sh check` says which cameras give a picture. `./setup.sh remove` takes the bridge off again.
-- The tab is part of the idle tab changes while the cameras can be reached. It isn't shown in a browser, on a phone, or on a TV in another house.
+- The tab is part of the idle tab changes while the cameras can be reached. On a TV it shows once the cameras have been reached from there.
+
+### From another house, or on a phone
+
+[Tailscale](https://tailscale.com) (free for personal use) joins your own devices into a private network, so nothing is opened on the router. Use the same Tailscale account on every device.
+
+1. On the camera computer, before you leave the house:
+   ```
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up --ssh --accept-dns=false
+   ```
+   Open the link it prints and sign in. `--ssh` also lets your own devices sign in to this computer from elsewhere. `--accept-dns=false` leaves its name lookups as they are. Then run `./setup.sh` again and press Enter at the first question: it now prints two addresses. Put both in the planner.
+2. In the [Tailscale admin page](https://login.tailscale.com/admin/machines), open that computer's ⋯ menu and choose *Disable key expiry*, or it drops off after some months.
+3. On the phone: install Tailscale from the Play Store, sign in and turn it on. The planner's 🏠 Home cams tab then opens the cameras' page.
+4. On the TV in the other house: install Tailscale, sign in by scanning its QR code, and turn it on. Google TV and Android TV have it in the Play Store. On a Fire TV it is [installed from Tailscale's site](https://tailscale.com/docs/install/amazon-fire); the newest Fire TVs, with Vega OS, can't run it.
 
 ## Putting it on a TV
 

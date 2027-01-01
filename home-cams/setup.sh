@@ -62,7 +62,7 @@ if [ "$again" = y ]; then
   rnd(){ od -An -N12 -tx1 /dev/urandom | tr -d ' \n'; }
   [ -n "$tok" ] || tok=$(rnd)
   { printf "WYZE_EMAIL='%s'\nWYZE_PASSWORD='%s'\nWYZE_API_ID='%s'\nWYZE_API_KEY='%s'\n" "$em" "$pw" "$id" "$key"
-    printf "BRIDGE_API_TOKEN='%s'\nBRIDGE_USERNAME='planner'\nBRIDGE_PASSWORD='%s'\nSTREAM_AUTH='planner:%s'\n" "$tok" "$(rnd)" "$(rnd)"; } > .env.new
+    printf "BRIDGE_API_TOKEN='%s'\nBRIDGE_USERNAME='planner'\nBRIDGE_PASSWORD='%s'\nSTREAM_AUTH='planner:%s'\n" "$tok" "$tok" "$(rnd)"; } > .env.new
   mv .env.new .env
 fi
 mkdir -p config media
@@ -73,8 +73,18 @@ for _ in $(seq 30); do curl -sf -m 3 "$BASE/api/health" >/dev/null && break; sle
 sleep 20
 ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' || true)
 ( check ) || true
+far=$(tailscale ip -4 2>/dev/null | head -1 || true)
+if command -v ufw >/dev/null && sudo ufw status 2>/dev/null | grep -q '^Status: active'; then
+  say "
+The firewall (ufw) is on here. If a camera gives no picture, or a TV in this house can't connect, allow the home network:
+  sudo ufw allow from ${ip%.*}.0/24 to any port 5080 proto tcp
+  sudo ufw allow proto udp from CAMERA-ADDRESS        (one for each camera)"
+fi
 say "
 In the planner, on a phone or computer: Settings > Webcams and idle > Home cams > Set up
-  Address:    ${ip:-THIS-COMPUTER}:5080
+  Addresses:  ${ip:-THIS-COMPUTER}:5080${far:+, $far:5080}
   View code:  $(token)
 Treat the view code like a password. Don't open port 5080 to the internet on the router."
+[ -n "$far" ] || say "
+To see the cams from another house or on a phone away from home, put Tailscale on this computer (see Home cams in the
+README), then run ./setup.sh again and press Enter at the first question."

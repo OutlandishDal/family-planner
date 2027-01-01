@@ -14,7 +14,7 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
-    <!-- Cleartext is for HomeCams only (a home network address). The page itself still can't load http content. -->
+    <!-- Cleartext is for HomeCams only (a home or private network address). The page itself still can't load http content. -->
     <application
         android:label="Family Planner"
         android:icon="@drawable/icon"

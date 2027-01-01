@@ -196,6 +196,7 @@ body.cy .hcams{height:calc(100vh - 14rem - 7.6vh)}
 .hcams .nm{position:absolute;left:.6rem;bottom:.6rem;color:#fff;background:rgba(0,0,0,.75);padding:.3rem .7rem;border-radius:.5rem;font-size:1.2rem;font-weight:650}
 .hcams .bad img,.hcams .wait img{opacity:0}.hcams .bad::after,.hcams .wait::after{content:'Camera not available';position:absolute;inset:0;display:grid;place-items:center;color:#c3cedb;font-size:1.2rem}.hcams .wait::after{content:'Getting the picture…'}
 @media (max-width:760px){.hcams,.hcams[class]{display:block;height:auto}.hcams .hc{aspect-ratio:16/9;margin-bottom:.6rem}}
+.hopen{max-width:34rem}.hopen a{display:block;text-align:center;text-decoration:none;margin-top:.7rem}
 /* Webcam screensaver */
 #cams{position:fixed;inset:0;z-index:20;background:#000;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:.4rem;padding:.4rem}
 #cams figure{margin:0;position:relative;overflow:hidden;border-radius:.6rem;background:#0b1119}
@@ -933,7 +934,7 @@ function renderSettings(M){
     <div class="chips"><button class="btn" data-f data-k="cyon" data-act="cycleToggle">${cfg.cycleOff?'Turn on':'Turn off'}</button></div></div>
   <div class="card"><h3>Webcams when idle</h3><p>${camsOn()?`When nobody has used the planner for ${camCfg().idle} minutes, 4 local webcams show for ${camCfg().show} seconds, then the planner comes back. It repeats while idle. Any button returns to the planner.`:'Off.'} ${camList().length} cameras.</p>
     <div class="chips"><button class="btn" data-f data-k="camon" data-act="camToggle">${camsOn()?'Turn off':'Turn on'}</button><button class="btn" data-f data-k="camshow" data-act="camShow">Show now</button><button class="btn" data-f data-k="camedit" data-act="camEdit">Edit cameras</button></div></div>
-  <div class="card"><h3>Home cams</h3><p>${homeSet().host?`${(homeSet().cams||[]).map(esc).join(', ')||'No cameras listed yet'}. ${homeApp()?(homeOk?'This TV can see them: open the 🏠 Home cams tab.':'This screen can’t reach the computer that runs them. That is normal in another house.'):'They show only in the TV app (version 1.4 or newer), on the same home network as the cameras.'}`:'Show your own Wyze cameras in their own tab on the TVs in the same house. They need Wyze Bridge on a computer there that stays on (see home-cams in the README).'} The pictures stay on your home network.</p>
+  <div class="card"><h3>Home cams</h3><p>${homeSet().host?`${(homeSet().cams||[]).map(esc).join(', ')||'No cameras listed yet'}. ${homeApp()?(homeOk?'This TV can see them: open the 🏠 Home cams tab.':'This screen can’t reach the computer that runs them. In another house, check that Tailscale is on here.'):'TVs show them in the TV app (version 1.4 or newer). Here, the 🏠 Home cams tab opens their own page.'}`:'Show your own Wyze cameras in their own tab. They need Wyze Bridge on a computer in that house that stays on (see home-cams in the README).'} The pictures go straight from that computer to your screens, not through a website.</p>
     <div class="chips"><button class="btn" data-f data-k="homecams" data-act="homeEdit">${homeSet().host?'Edit':'Set up'}</button></div></div>
   <div class="card"><h3>Start fresh</h3><p>Delete everything in one list, for example the examples the planner started with. This changes every screen.</p><div class="chips"><button class="btn red" data-f data-k="clrc" data-act="clearKind" data-kind="chores">Delete all chores</button><button class="btn red" data-f data-k="clrt" data-act="clearKind" data-kind="tasks">Delete all to dos</button><button class="btn red" data-f data-k="clrn" data-act="clearKind" data-kind="notes">Delete all notes</button></div></div>
   ${window.FPApp?'<div class="card"><h3>Exit</h3><p>Close the planner and go back to the TV’s home screen. Open it again from the TV’s apps.</p><button class="btn red" data-f data-k="exitapp" data-act="exitApp">Exit Family Planner</button></div>':''}
@@ -1236,9 +1237,9 @@ const ACT={
   camEdit(){const c=camCfg();form('Webcams',[{name:'list',type:'textarea',label:'One camera per line: Name | image address (a .jpg that updates)',value:camList().map(x=>x.name+' | '+x.url).join('\n')},{name:'idle',type:'number',label:'Minutes idle before showing',value:c.idle},{name:'show',type:'number',label:'Seconds to show each time',value:c.show}],
     v=>{data.cams=v.list.split('\n').map(l=>l.split('|')).filter(x=>x.length>1&&/^https:\/\//.test(x[1].trim())).map(x=>({name:x[0].trim(),url:x[1].trim()}));data.camIdle=Math.max(1,+v.idle||10);data.camShow=Math.max(10,+v.show||60);change()})},
   homePick(b){homeBig=b.dataset.n;render();const f=$('.hcams .hc');f&&f.focus()},
-  homeEdit(){const h=homeSet();form('Home cams',[{name:'host',label:'Address of the computer (like 192.168.1.50:5080)',value:h.host||''},{name:'code',label:'View code (the setup shows it)',value:h.code||''},{name:'cams',type:'textarea',label:'Camera names, one per line, as in the Wyze app',value:(h.cams||[]).join('\n')}],
-    v=>{const host=v.host.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
-      if(host&&!/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:\d+$/.test(host)){toast('Use the home network address with its port, like 192.168.1.50:5080');return false}
+  homeEdit(){const h=homeSet();form('Home cams',[{name:'host',label:'Addresses the setup shows (with two, put a comma between them)',value:h.host||''},{name:'code',label:'View code (the setup shows it)',value:h.code||''},{name:'cams',type:'textarea',label:'Camera names, one per line, as in the Wyze app',value:(h.cams||[]).join('\n')}],
+    v=>{const L=v.host.split(/[\s,]+/).map(x=>x.replace(/^https?:\/\//,'').replace(/\/.*$/,'')).filter(Boolean),host=L.join(', ');
+      if(!L.every(x=>/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d+\.\d+:\d+$/.test(x))){toast('Use the addresses the setup shows, with their port, like 192.168.1.50:5080');return false}
       data.homeCams={host,code:v.code.trim(),cams:v.cams.split('\n').map(x=>x.trim()).filter(Boolean)};change();homeCheck().then(()=>{if(view==='settings')render()})})},
   exitApp(){try{window.FPApp.exit()}catch(e){}},
   addTask(b){taskForm({member:b.dataset.m,title:'',due:''})},
@@ -1813,22 +1814,27 @@ const CAMS_DEFAULT=[
 const CAMS_OLD='30 718 cam3_TSA 313 91 18 31 cam4_TSA';
 const camList=()=>{const L=data.cams;if(!L||!L.length||L.map(c=>c.url.replace(/^.*\/|\.jpg$/g,'')).join(' ')===CAMS_OLD)return CAMS_DEFAULT;
   return L.map(c=>c.name==='Tsawwassen ferry terminal'&&/cam3_TSA\.jpg$/.test(c.url)?CAM_SPRINGS:c)};
-/* 🏠 Home cams: the family's own cameras, through Wyze Bridge on a computer at home (home-cams/). data.homeCams={host,code,cams:[name]}.
-   Only the TV app can show them: it answers homecam/<camera> itself by asking that computer over the home network, so the
-   pictures never leave the house. homeOk: that computer answers now. The tab shows once it has answered on this screen, so a
-   TV in another house never gets it */
+/* 🏠 Home cams: the family's own cameras, through Wyze Bridge on a computer at home (home-cams/). data.homeCams={host,code,cams:[name]};
+   host can list several addresses, e.g. the one on the home network and the one in a private network (Tailscale) for elsewhere.
+   The TV app shows the pictures: it answers homecam/<camera> itself by asking that computer directly. homeOk: it answers now.
+   On a TV the tab shows once it has answered there. Browsers can't load its http pictures into this https page, so phones
+   and computers get a button that opens the bridge's own page */
 const homeSet=()=>data.homeCams||{},homeApp=()=>!!(window.FPApp&&FPApp.homeCams);
-const homeTab=()=>homeApp()&&!!homeSet().host&&(homeSet().cams||[]).length>0&&(homeOk||cfg.homeSeen===homeSet().host);
-let homeOk=false,homeSeq=0,homeBig='';
+const homeHosts=()=>(homeSet().host||'').split(/[\s,]+/).filter(Boolean),homeFar=h=>/^100\./.test(h);
+const homeTab=()=>homeHosts().length>0&&(homeSet().cams||[]).length>0&&(homeApp()?homeOk||cfg.homeSeen===homeSet().host:!window.FPApp);
+let homeOk=false,homeSeq=0,homeBig='',homeAt='';
 const homeId=n=>n.trim().replace(/ /g,'_').replace(/[^\w-]+/g,'').toLowerCase();   /* as Wyze Bridge names them */
 const homeSrc=n=>'homecam/'+encodeURIComponent(homeId(n))+'?t='+Date.now();
 async function homeCheck(){const h=homeSet(),q=++homeSeq,was=homeTab()+'|'+homeOk;if(!homeApp())return;let ok=false;
-  try{const on=!locked()&&h.host&&(h.cams||[]).length;FPApp.homeCams(on?h.host:'',on?h.code||'':'');
-    if(on)ok=(await fetch('homecam/?t='+Date.now())).ok}catch(e){}
+  try{const L=!locked()&&(h.cams||[]).length?homeHosts():[];if(!L.length)FPApp.homeCams('','');
+    /* keep the address that answered last; try the others only when it stops */
+    if(L.includes(homeAt))L.unshift(...L.splice(L.indexOf(homeAt),1));
+    for(const a of L){FPApp.homeCams(a,h.code||'');ok=(await fetch('homecam/?t='+Date.now())).ok;if(q!==homeSeq)return;if(ok){homeAt=a;break}}}catch(e){}
   if(q!==homeSeq)return;homeOk=ok;if(ok&&cfg.homeSeen!==h.host){cfg.homeSeen=h.host;saveLocal()}
   if(was!==homeTab()+'|'+homeOk&&$('#modal').hidden)render()}
 function renderHome(M){const L=(homeSet().cams||[]).slice();
-  if(!homeApp()||!homeTab()){M.innerHTML='<div class="emptyc">The home cams show only in the TV app, on a TV in the same house. Set them up in ⚙ → 📷 Webcams and idle.</div>';return}
+  if(!homeTab()){M.innerHTML='<div class="emptyc">No home cams here yet. Set them up in ⚙ → 📷 Webcams and idle. A TV needs the TV app, version 1.4 or newer.</div>';return}
+  if(!homeApp()){M.innerHTML=`<div class="card hopen"><h3>Home cams</h3><p>They open on their own page. The first time, sign in as <b>planner</b> with the view code.</p>${homeHosts().map(h=>`<a class="btn pri" data-f data-k="ho-${esc(h)}" href="http://${esc(h)}/" target="_blank" rel="noopener noreferrer">${homeFar(h)?'🔒 Open, anywhere (Tailscale on)':'🏠 Open, on the home Wi‑Fi'}</a>`).join('')}</div>`;return}
   if(L.includes(homeBig))L.unshift(...L.splice(L.indexOf(homeBig),1));
   /* a redraw while the same cameras are up keeps their pictures, so they don't blink */
   const key=L.join('\n'),old=M.querySelector('.hcams');if(old&&old.dataset.key===key)return;

@@ -11,12 +11,13 @@ import java.util.regex.Pattern;
 
 /**
  * Pictures from the family's own cameras. The page asks for homecam/&lt;camera&gt; on its own site; the app answers that
- * itself by asking Wyze Bridge on the home network, so nothing goes to the internet and the https page loads no http.
+ * itself by asking Wyze Bridge on the home network (or over a private network such as Tailscale, 100.64.0.0/10), so the
+ * https page loads no http.
  * homecam/ with no camera only says whether that computer answers. Private IPv4 addresses only.
  */
 final class HomeCams {
     static final String PREFIX = MainActivity.URL + "homecam/";
-    private static final Pattern HOST = Pattern.compile("(10\\.\\d{1,3}|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d{1,3}\\.\\d{1,3}:\\d{1,5}");
+    private static final Pattern HOST = Pattern.compile("(10\\.\\d{1,3}|192\\.168|172\\.(1[6-9]|2\\d|3[01])|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7]))\\.\\d{1,3}\\.\\d{1,3}:\\d{1,5}");
     private static final Pattern NAME = Pattern.compile("[^/?#%\\\\\\p{Cntrl}]{1,80}");
     private static final int MAX = 8 * 1024 * 1024;
     private static volatile String[] at = {"", ""};   // host:port, view code
