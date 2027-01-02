@@ -273,6 +273,7 @@ code{background:var(--panel2);padding:.1rem .35rem;border-radius:.3rem;font-size
 .rv .ing .chip{text-align:left;border-radius:.7rem;font-size:1.1rem}
 .rv .dir{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.15rem;line-height:1.5;color:var(--txt)}
 .rv .meta{color:var(--mut);font-size:1.05rem}
+.tsc .dir{white-space:normal;overflow:auto}.tsc .dir li{margin:.3rem 0}.tsc input{width:100%;font-size:.95rem}
 .mcell .rb{font-size:.8em;opacity:.7}
 .mcell{overflow:hidden;overflow-wrap:anywhere}
 .mlist{display:flex;flex-direction:column;gap:.8rem}
@@ -929,7 +930,7 @@ function renderSettings(M){
   </div>
   ${calendars.length?`<div class="card"><h3>Whose calendar is whose</h3><p>Events from a calendar show in that person’s column. Otherwise a name in the event title decides, and the rest go to Family.</p>${calendars.map((c,i)=>{const w=data.calMap[c]!=null?who(data.calMap[c]):null;return `<div class="mrow" style="--c:${w?w.color:'#555'}"><span class="dot"></span><span class="grow">${esc(c)}</span><button class="btn" data-f data-k="cal-${i}" data-act="mapCal" data-i="${i}">${w?w.emoji+' '+esc(w.name):'Automatic'}</button></div>`}).join('')}</div>`:''}
   ${cfg.backend?`<div class="card"><h3>TeamSnap teams</h3><p>Team messages and schedule changes come from the TeamSnap emails in your Gmail. Each team shows in a person’s column. Automatic uses the child’s name in TeamSnap’s emails.</p>${tsTeams().map((t,i)=>{const w=who(tsTeamWho(t)),mu=(data.tsMute||[]).includes(t);return `<div class="mrow${mu?' muted':''}" style="--c:${w.color}"><button class="pchip tsmute${mu?'':' on'}" style="--c:${w.color}" data-f data-k="tsm-${i}" data-act="tsMute" data-i="${i}" title="Show this team"><span class="box">${mu?'':'✓'}</span></button><span class="grow">${esc(t)}${mu?' <small>· muted</small>':''}</span><button class="btn" data-f data-k="tst-${i}" data-act="mapTeam" data-i="${i}">${(data.teamMap||{})[t]!=null?'':'Automatic · '}${w.emoji} ${esc(w.name)}</button></div>`}).join('')||`<p class="hint">${ts.err?esc(ts.err):ts.at?'No TeamSnap emails in the last 30 days.':'⏳ Loading…'}</p>`}
-    <div class="chips" style="margin-top:.6rem"><button class="btn" data-f data-k="tsfrom" data-act="tsFrom">✉️ Team email senders${(data.teamFrom||[]).length?` · ${data.teamFrom.length}`:''}</button><button class="btn" data-f data-k="tsclub" data-act="tsClub">${data.tsClub===false?'Show':'Hide'} association news</button></div></div>`:''}
+    <div class="chips" style="margin-top:.6rem"><button class="btn" data-f data-k="tschat" data-act="tsChat">🗨️ Team chat from a phone${ts.chatAt?' · on':''}</button><button class="btn" data-f data-k="tsfrom" data-act="tsFrom">✉️ Team email senders${(data.teamFrom||[]).length?` · ${data.teamFrom.length}`:''}</button><button class="btn" data-f data-k="tsclub" data-act="tsClub">${data.tsClub===false?'Show':'Hide'} association news</button></div></div>`:''}
   ${cfg.backend?`<div class="card"><h3>School emails</h3><p>The 🎒 School tab shows short summaries of the emails your kids’ schools send to your Gmail.</p>
     <div class="mrow" style="--c:#8ab4ff"><span class="dot"></span><span class="grow">School addresses<br><small>${esc(schoolSet().from||'None yet. Add the part after the @ in your schools’ emails.')}</small></span><button class="btn" data-f data-k="scfrom" data-act="schoolFrom">Change</button></div>
     ${data.members.map(m=>{const w=schoolSet().kids[m.id];return `<div class="mrow" style="--c:${m.color}"><span class="dot"></span><span class="grow">${m.emoji} ${esc(m.name)}${w?`<br><small>${esc(w)}</small>`:''}</span><button class="btn" data-f data-k="sck-${m.id}" data-act="schoolKid" data-id="${m.id}">${w!=null?'🎒 In school':'Not in school'}</button></div>`}).join('')}</div>`:''}
@@ -1056,10 +1057,10 @@ function renderTrip(M){loadTrip();const T=TRIPS[trip.id],rev=tripBack(),ord=a=>r
     <p class="hint">DriveBC cameras update every 15–30 minutes. Forecast: Open-Meteo for each spot along the drive. Always check drivebc.ca before you leave.</p></div>`}
 /* ---------- TeamSnap: coach messages and schedule changes, read by the Google script from TeamSnap's emails ---------- */
 const ts={items:[],at:0,err:'',busy:false};
-const TS_KIND={msg:['💬','Message'],team:['✉️','Team email'],club:['📢','Association'],new:['🆕','New'],changed:['✏️','Changed'],deleted:['❌','Cancelled'],assign:['🙋','Volunteers'],remind:['⏰','Reminder'],other:['📣','TeamSnap']};
+const TS_KIND={chat:['🗨️','Team chat'],msg:['💬','Message'],team:['✉️','Team email'],club:['📢','Association'],new:['🆕','New'],changed:['✏️','Changed'],deleted:['❌','Cancelled'],assign:['🙋','Volunteers'],remind:['⏰','Reminder'],other:['📣','TeamSnap']};
 async function loadTS(force){
   if(!cfg.backend||ts.busy||(!force&&Date.now()-ts.at<10*60e3))return;ts.busy=true;
-  try{const j=await S.get('teamsnap','&days=30');ts.items=j.items||[];ts.err=''}
+  try{const j=await S.get('teamsnap','&days=30');ts.items=j.items||[];ts.chatAt=j.chatAt||'';ts.err=''}
   catch(e){const m=String(e.message||e);ts.err=/unknown action/.test(m)?'Update the Google script (new Code.gs) to see TeamSnap messages.':/Gmail|permission|authoriz/i.test(m)?'In Apps Script, run “authorize” once so the script can read the TeamSnap emails.':/fetch|network|load failed/i.test(m)?'Can’t reach Google right now.':m}
   finally{ts.busy=false;ts.at=Date.now()}
   if(view==='team'||view==='today'||view==='settings')render()}
@@ -1097,7 +1098,28 @@ function renderTeam(M){loadTS();const list=ts.items.filter(tsShown);
   M.innerHTML=`<div class="tsp"><div class="wkbar"><b>📣 Team · last 30 days</b><button class="btn" data-f data-k="tsre" data-act="tsRefresh">🔄 Refresh</button>${disBtn('team',ts.items.filter(x=>isDis(x.id)).length)}${cfg.backend?`<button class="btn" data-f data-k="tsset" data-act="tsSettings">⚙ Teams${muted?` · ${muted} muted`:''}</button>`:''}</div>
     ${!cfg.backend?'<div class="emptyc">Connect your Google script in ⚙ to see TeamSnap messages.</div>':ts.err?`<div class="emptyc">⚠ ${esc(ts.err)}</div>`:!ts.at?LOADING:!people.length?'<div class="emptyc">✨ No team messages</div>':
       `<div class="cols tscols">${people.map(colHtml).join('')}</div>`}
-    <p class="hint">TeamSnap emails (coach messages, new, changed and cancelled games, association news) plus other emails you give the Gmail label “Team” or “Team/team name”. TeamSnap’s team chat isn’t emailed, so it can’t show. Mute a team or pick whose team is whose in ⚙ → 📣 TeamSnap teams.</p></div>`}
+    <p class="hint">TeamSnap emails (coach messages, new, changed and cancelled games, association news) plus other emails you give the Gmail label “Team” or “Team/team name”. Team chat shows once a family phone passes on TeamSnap’s notifications (⚙ → 📣 TeamSnap teams → 🗨️ Team chat). Mute a team or pick whose team is whose in ⚙ → 📣 TeamSnap teams.</p></div>`}
+/* Team chat: TeamSnap has no way in for chat, but an Android phone sees each message as a notification.
+   MacroDroid (free) opens the script link for each one; tsChatAdd_ in Code.gs keeps them. The link holds the family key, so it's shown only in ⚙. */
+const tsChatLink=()=>S.url('tschat')+'&app=[app_name]&t=[notification_title]&m=[notification]';
+function tsChatHelp(){const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';const M=$('#modal'),last=ts.chatAt?new Date(ts.chatAt):null;
+  M.innerHTML=`<form class="rv tsv tsc"><h3>🗨️ Team chat from a phone</h3>
+    <div class="meta">${last?`✅ Last message from a phone: ${esc(last.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}`:'Not set up yet. It takes about 5 minutes on one Android phone that gets the TeamSnap notifications.'}</div>
+    <div class="dir" tabindex="-1" data-f data-k="tsc-body"><ol>
+      <li>Install <b>MacroDroid</b> from the Play Store on the phone that gets TeamSnap notifications.</li>
+      <li>Tap <b>Add macro</b>. Trigger: <b>Device events → Notification → Notification received</b>. Pick the apps <b>TeamSnap</b> and <b>TeamSnap ONE</b> (whichever you have). Allow notification access when it asks.</li>
+      <li>Action: <b>Web interactions → HTTP request</b>, method <b>GET</b>. Paste the link below as the URL. If MacroDroid shows an option to encode the words, leave it on.</li>
+      <li>Name it “Planner team chat” and save. On a Samsung, set MacroDroid’s battery use to <b>Unrestricted</b> so it keeps running.</li>
+      <li>Press <b>Send a test</b> here. A “Test” message should appear on the Team tab within a minute.</li></ol>
+      <p>The link has your family’s private key in it, so only paste it into MacroDroid. Only TeamSnap chat is kept. Game changes and reminders still come from the emails. Chat messages are kept for 30 days in your own Google Drive.</p></div>
+    <input readonly data-f data-k="tsc-link" value="${esc(tsChatLink())}">
+    <div class="mbtns"><button type="button" class="btn" data-f data-k="tsc-copy">📋 Copy link</button><button type="button" class="btn" data-f data-k="tsc-test">🧪 Send a test</button><button type="button" class="btn" data-f data-k="tsc-close">Close</button></div></form>`;
+  M.hidden=false;const f=M.querySelector('form'),q=k=>f.querySelector(`[data-k="${k}"]`);f.addEventListener('submit',ev=>ev.preventDefault());
+  q('tsc-close').addEventListener('click',close);
+  q('tsc-copy').addEventListener('click',async()=>toast(await copyText(tsChatLink())?'Copied. Paste it into MacroDroid’s HTTP request.':'Select the link and copy it'));
+  q('tsc-test').addEventListener('click',async()=>{try{const j=await S.get('tschat','&test=1&app=Planner&t=Test&m='+encodeURIComponent('Planner test: team chat works ('+hm(new Date())+')'));if(!j.ok)throw new Error(j.error||'no answer');toast('Test sent. Look on the Team tab.');await loadTS(true)}
+    catch(e){toast(/unknown action/.test(String(e.message))?'Update the Google script first (new Code.gs).':'Test failed: '+(e.message||e))}});
+  q('tsc-copy').focus()}
 function tsShow(x){if(!x)return;const ra=document.activeElement;modalReturn=ra&&ra.dataset&&ra.dataset.k||'';
   const [e,l]=TS_KIND[x.kind]||TS_KIND.other,w=who(tsWhoOf(x)),M=$('#modal');
   M.innerHTML=`<form class="rv tsv"><h3>${e} ${esc(x.title)}</h3><div class="meta">${esc([l,tsTeamOf(x),x.from,new Date(x.at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})].filter(Boolean).join(' · '))} · ${w.emoji} ${esc(w.name)}</div>
@@ -1298,6 +1320,7 @@ const ACT={
   tsMute(b){const t=tsTeams()[+b.dataset.i],m=data.tsMute||(data.tsMute=[]),i=m.indexOf(t);if(i<0)m.push(t);else m.splice(i,1);change();toast(t+(i<0?' muted':' shown'))},
   tsFrom(){form('✉️ Team email senders',[{name:'l',type:'textarea',label:'Emails from these addresses show on the Team tab. One per line: address | team name (e.g. coach@example.com | U13 C2). Pick the child for each team below.',value:(data.teamFrom||[]).map(x=>x.from+(x.team?' | '+x.team:'')).join('\n')}],
     v=>{data.teamFrom=v.l.split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>/@/.test(x[0])).map(x=>({from:x[0].toLowerCase(),team:x[1]||''}));change();ts.at=0;toast('Saved. New emails show after the next check (up to 5 minutes).')})},
+  tsChat(){tsChatHelp()},
   tsSettings(){setSec='ts';view='settings';render();focusFirst()},
   tsRefresh(){ts.at=0;loadTS(true);toast('Checking TeamSnap…')},
   mapCal(b){const c=calendars[+b.dataset.i];form(c,[{name:'m',type:'pick',label:'Show events from this calendar for',value:data.calMap[c]!=null?data.calMap[c]:'auto',options:[{v:'auto',l:'Automatic'},...[...data.members,FAMILY].map(m=>({v:m.id,l:m.emoji+' '+m.name}))]}],v=>{if(v.m==='auto')delete data.calMap[c];else data.calMap[c]=v.m;change()})}

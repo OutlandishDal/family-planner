@@ -160,6 +160,16 @@ Or list the sender in ⚙ → 📣 TeamSnap teams → ✉️ Team email senders,
 
 TeamSnap ONE emails (from goplay.teamsnap.com) show too. Emails in Gmail's Promotions tab are left out, which drops TeamSnap's ads, and the calendar-sync email is skipped because it holds a private calendar link.
 
+### TeamSnap team chat
+
+TeamSnap doesn't email its chat and has no way for other apps to read it. An Android phone does see each chat message as a notification, so the phone can pass them on:
+
+1. In the planner, open ⚙ → 📣 TeamSnap teams → 🗨️ Team chat from a phone, and copy the link.
+2. On the phone, install MacroDroid. Make a macro with the trigger **Notification received** (apps: TeamSnap, TeamSnap ONE) and the action **HTTP request** (GET, the link as the URL).
+3. Press **Send a test** in the planner.
+
+The script (`tsChatAdd_` in Code.gs) keeps chat for 30 days in the Drive file `family-planner-teamchat.json`. It drops repeats, "3 new messages" summaries and game notices (those already come by email). A chat's notification title shows as its team. A direct message shows under the sender's name, and you can give it to a child or mute it in ⚙ like a team. iPhones can't do this, because iOS doesn't let apps read other apps' notifications.
+
 ## School emails
 
 The 🎒 **School** tab has one column per kid with short English summaries of the emails their schools sent in the last 30 days (French emails too). Emails with an upcoming date or deadline are at the top, then the ones without a date from the last 7 days. Once an event or deadline has passed (or an email without a date is more than 7 days old), it moves behind the **All** button next to the kid's name. Emails that aren't about one kid go under **School news**.

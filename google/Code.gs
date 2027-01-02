@@ -34,6 +34,7 @@ function doGet(e) {
   if (a === 'load') return json_(load_());
   if (a === 'code_new') return json_(codeNew_());
   if (a === 'teamsnap') return json_(teamsnap_(Math.min(+e.parameter.days || 21, 60)));
+  if (a === 'tschat') return json_(tsChatAdd_(e.parameter));
   if (a === 'school') return json_(e.parameter.quick ? schoolQuick_() : school_());
   if (a.indexOf('g_') === 0) return json_(groceryGet_(a, e.parameter)); // Groceries.gs
   return json_({ error: 'unknown action' });
@@ -145,10 +146,58 @@ function teamsnap_(days) {
     out.push(it);
   }));
   teamMail_(since).forEach(it => out.push(it));
+  tsChat_(since).forEach(it => out.push(it));
   out.sort((a, b) => a.at < b.at ? 1 : -1);
-  const res = { items: out.slice(0, 60) };
+  const res = { items: out.slice(0, 80), chatAt: tsChatLoad_().last || '' };
   try { cache.put(ck, JSON.stringify(res), 300); } catch (err) {}
   return res;
+}
+/* ---------- TeamSnap chat, sent by the family's Android phone ----------
+ * TeamSnap doesn't email its chat and has no way in for it, but the phone shows each chat message as a notification.
+ * An automation app (MacroDroid) on the phone opens this link for every TeamSnap notification:
+ *   <script link>&a=tschat&app=<app name>&t=<notification title>&m=<notification text>
+ * Kept for 30 days in Drive file TSCHAT_FILE, never in this code. Game changes and reminders already come by email,
+ * so only notifications that look like chat are shown (TSCHAT_SKIP drops the rest). */
+const TSCHAT_FILE = 'family-planner-teamchat.json';
+const TSCHAT_SKIP = /^(\d+ new messages?|new messages?|checking for new|syncing)\b|^(new|updated|cancel+ed|deleted) (game|event|practice)|^(game|event|practice) (reminder|updated|cancel+ed)|availability|rsvp|payment|invoice/i;
+function tsChatFile_() {
+  const it = DriveApp.getFilesByName(TSCHAT_FILE);
+  return it.hasNext() ? it.next() : DriveApp.createFile(TSCHAT_FILE, '{}', 'application/json');
+}
+function tsChatLoad_() { try { return JSON.parse(tsChatFile_().getBlob().getDataAsString() || '{}'); } catch (err) { return {}; } }
+function tsChatAdd_(p) {
+  const clip = (x, n) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const app = clip(p.app, 40), t = clip(p.t, 120), m = clip(p.m, 2000);
+  if (!m && !t) return { error: 'no message' };
+  // MacroDroid sends its magic text as typed when a word is wrong: say so, so the ⚙ test shows the problem
+  if (/\[(notification|not_|app_name)/i.test(t + m)) return { error: 'The phone sent [brackets] instead of the message. Pick the magic text again in MacroDroid.' };
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const d = tsChatLoad_(), old = Date.now() - 30 * 864e5;
+    d.items = (d.items || []).filter(x => +new Date(x.at) > old);
+    d.last = new Date().toISOString();
+    const skip = TSCHAT_SKIP.test(m) || TSCHAT_SKIP.test(t);
+    // Android posts a notification again when it's updated: same words within a day count once
+    const dup = d.items.some(x => x.t === t && x.m === m && Date.now() - new Date(x.at) < 864e5);
+    if (!skip && !dup) d.items.push({ id: 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: d.last, app: app, t: t, m: m, test: !!p.test });
+    d.items = d.items.slice(-400);
+    tsChatFile_().setContent(JSON.stringify(d));
+    const cache = CacheService.getScriptCache(), keys = [];
+    for (let i = 1; i <= 60; i++) keys.push('ts' + i);
+    cache.removeAll(keys);
+    return { ok: true, kept: !skip && !dup, why: skip ? 'not chat' : dup ? 'already have it' : '' };
+  } finally { lock.releaseLock(); }
+}
+/* A chat notification is usually  title: team (or a person, for a direct message), text: "Sender: message".
+ * Whatever the title is shows as the team, so a direct message can be given to a child or muted in ⚙ like a team. */
+function tsChat_(since) {
+  return (tsChatLoad_().items || []).filter(x => +new Date(x.at) > Math.max(since, x.test ? Date.now() - 864e5 : 0)).map(x => {
+    const sm = x.m.match(/^([^:]{1,40}):\s+([\s\S]+)$/), tm = x.t.match(/^(.+?)\s+(?:in|@|\u2022|\u00b7|-|\u2013|\u2014)\s+(.+)$/);
+    let team = x.t, from = sm ? sm[1] : '', text = sm ? sm[2] : x.m;
+    if (!sm && tm) { from = tm[1]; team = tm[2]; }
+    if (x.test) { team = 'Test'; from = 'Planner test'; }
+    return { kind: 'chat', id: x.id, at: x.at, team: team, from: from, title: text.length > 90 ? text.slice(0, 88) + '…' : text, text: text };
+  });
 }
 /* Team emails that don't come from TeamSnap (a coach's own email, a forward): give them the Gmail label "Team",
  * or "Team/<team name>" (e.g. Team/BC Selects 2014) so the planner knows which team. A Gmail filter can label them for you. */
