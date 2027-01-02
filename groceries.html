@@ -68,7 +68,7 @@ li.chk .tag.low{background:rgba(255,176,32,.2);color:#ffcf70}li.chk .tag.missing
     <ul id="list"><li class="chk"><span class="spin"></span> Loading…</li></ul>
   </section>
 
-  <section class="card"><h2>📸 Fridge check</h2>
+  <section class="card" id="fridgeC"><h2>📸 Fridge check</h2>
     <p class="mut" style="margin-top:0">Take a photo of the fridge (and the pantry if you like). Then make a shopping list from your always-stocked items and the meals you've planned, or get dinner ideas from Paprika.</p>
     <div class="thumbs" id="thumbs"></div>
     <div class="row">
@@ -114,9 +114,12 @@ const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"'
 // The Google script link: from the QR code (#b=...), else from the planner on this phone.
 let backend='';
 const hb=new URLSearchParams(location.hash.slice(1)).get('b');
-if(hb&&/^https:\/\/script\.google(usercontent)?\.com\//.test(hb)){backend=hb;try{localStorage.setItem('fp-groc-backend',hb)}catch(e){}history.replaceState(null,'',location.pathname)}
+if(hb&&/^https:\/\/script\.google(usercontent)?\.com\//.test(hb)){backend=hb;try{localStorage.setItem('fp-groc-backend',hb)}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
 if(!backend)try{backend=localStorage.getItem('fp-groc-backend')||(JSON.parse(localStorage.getItem('fp-config-v1'))||{}).backend||''}catch(e){}
 if(!backend){$('#setup').hidden=false;$('#listC').hidden=true;document.querySelectorAll('main>section').forEach(s=>s.hidden=true);return}
+
+// Opened from the Meals tab: the fridge photo comes first and the grocery list goes last.
+if(new URLSearchParams(location.search).get('at')==='fridge'){$('main').append($('#listC'));$('header b').textContent='📸 Fridge photo';$('header a').href='./?view=meals'}
 
 const url=a=>backend+(backend.includes('?')?'&':'?')+'a='+a;
 async function get(a){const r=await fetch(url(a));const j=await r.json();if(j.error)throw new Error(j.error);return j}

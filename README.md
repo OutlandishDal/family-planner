@@ -95,7 +95,7 @@ If you change `Code.gs` later: Deploy > Manage deployments > Edit > Version: New
 
 ## Groceries: To Do list, fridge photo, Paprika recipes
 
-The 🛒 Groceries tab shows your Microsoft To Do grocery list on the TV. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the To Do list, with the recipe name on each item.
+The 🛒 Groceries tab shows your Microsoft To Do grocery list on the TV. On a phone, `groceries.html` (scan the “Scan me” code at the top of the TV, then tap 🛒 Grocery list, or tap 📸 Fridge photo & dinner ideas on the planner's Meals tab) lets you photograph the fridge, see what's there, pick recipes from Paprika that use it, and add what's missing to the To Do list, with the recipe name on each item.
 
 Everything goes through your Google script, so passwords and keys stay in your Google account. None of them are in this repo or on the TV.
 
