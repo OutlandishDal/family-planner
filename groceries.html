@@ -262,11 +262,13 @@ async function restock(b,sent){if(reading)return;reading=true;busy(b,true,sent.l
     if(sent.length){await loadList();findOff(j)}
     drawRest();$('#restC').hidden=false;
     if(sent.length)msg('✅ Photos processed and cleared. '+(off.length?'Check what can come off your grocery list below.':'Nothing on your grocery list looks like something you already have.'),true);
-    $(sent.length&&off.length?'#offC':'#restC').scrollIntoView({behavior:'smooth'})}
+  }
   catch(err){msg(fixErr(err)+(sent.length&&!ok?'<br>Your photos are still here, so you can try again.':''))}
   finally{busy(b,false);reading=false;
     // Clear only what was read: a photo added meanwhile stays.
-    if(ok)sent.forEach(p=>{const i=photos.indexOf(p);if(i>=0)photos.splice(i,1)});addFiles([])}}
+    if(ok)sent.forEach(p=>{const i=photos.indexOf(p);if(i>=0)photos.splice(i,1)});addFiles([]);
+    // Scroll last: clearing the photos moves everything below them up.
+    if(ok)$(sent.length&&off.length?'#offC':'#restC').scrollIntoView({behavior:'smooth'})}}
 /* ---------- take off the list what the photos show we have: the family checks it first ---------- */
 let off=[];
 const one=w=>/ies$/.test(w)&&w.length>4?w.slice(0,-3)+'y':/(oes|shes|ches|xes|sses)$/.test(w)?w.slice(0,-2):/[^su]s$/.test(w)?w.slice(0,-1):w;
