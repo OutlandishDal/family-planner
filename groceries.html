@@ -34,7 +34,8 @@ li.chk small{display:block;color:var(--mut);font-size:13px}
 li.chk .x{min-height:34px;padding:0 10px;font-size:14px;color:var(--mut)}
 .off{opacity:.45;text-decoration:line-through}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.thumbs button{position:relative;padding:0;border:0;min-height:0;background:none}.thumbs i{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:#ff9a9a;color:#1a0d0d;font:700 13px/24px system-ui;text-align:center}
 .rec{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;gap:10px;cursor:pointer}
 .rec.on{border-color:var(--acc);background:rgba(255,209,102,.08)}
 .rec input{width:22px;height:22px;accent-color:var(--acc);flex:none;margin-top:2px}
@@ -69,7 +70,7 @@ li.chk .tag.low{background:rgba(255,176,32,.2);color:#ffcf70}li.chk .tag.missing
   </section>
 
   <section class="card" id="fridgeC"><h2>📸 Fridge check</h2>
-    <p class="mut" style="margin-top:0">Take a photo of the fridge (and the pantry if you like). Then make a shopping list from your always-stocked items and the meals you've planned, or get dinner ideas from Paprika.</p>
+    <p class="mut" style="margin-top:0">Add photos of the fridge (and the pantry if you like), then tap Process. You get a shopping list and a list of what you have for dinner ideas, and the photos are cleared.</p>
     <div class="thumbs" id="thumbs"></div>
     <div class="row">
       <label class="btn"><input type="file" id="cam" accept="image/*" capture="environment" hidden>📷 Take photo</label>
@@ -81,8 +82,8 @@ li.chk .tag.low{background:rgba(255,176,32,.2);color:#ffcf70}li.chk .tag.missing
     <details class="opt" id="stockD"><summary>Always in stock <small class="mut" id="stockN"></small></summary>
       <div class="chips" id="stock"></div>
       <form class="row" id="stockF" style="margin-top:8px"><input type="text" id="stockI" placeholder="Add something you always want in the house" autocomplete="off"><button style="flex:none">Add</button></form></details>
-    <div class="row" style="margin-top:10px"><button class="pri" id="restB">🛒 Make my shopping list</button><button id="readB" disabled>💡 Dinner ideas</button></div>
-    <p class="mut"><a href="#" id="skipPhoto" style="color:var(--mut)">No photo? Type what you have for dinner ideas</a></p>
+    <div class="row" style="margin-top:10px" id="procR" hidden><button class="pri" id="procB"></button></div>
+    <div class="row" style="margin-top:10px" id="noPhR"><button class="pri" id="restB">🛒 Make my shopping list</button><button id="readB">💡 Dinner ideas</button></div>
   </section>
 
   <section class="card" id="restC" hidden><h2>Shopping list <small>untick what you don't need</small></h2>
@@ -146,7 +147,7 @@ $('#addF').addEventListener('submit',async e=>{e.preventDefault();const v=$('#ad
 loadList();
 
 /* ---------- photos ---------- */
-const photos=[];
+const photos=[];let reading=false;
 async function shrink(file){
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
   const s=Math.min(1,1568/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
@@ -155,10 +156,12 @@ async function shrink(file){
 }
 async function addFiles(files){for(const f of files){if(photos.length>=4){msg('Up to 4 photos at a time.');break}
   try{photos.push(await shrink(f))}catch(e){msg('Could not open that photo.')}}
-  $('#thumbs').innerHTML=photos.map(p=>`<img src="${p}" alt="">`).join('');$('#readB').disabled=!photos.length}
+  $('#thumbs').innerHTML=photos.map(p=>`<button type="button" aria-label="Remove this photo"><img src="${p}" alt=""><i>✕</i></button>`).join('');
+  // Nothing is sent until Process is tapped.
+  $('#procR').hidden=!photos.length;$('#noPhR').hidden=!!photos.length;if(!reading)$('#procB').textContent=`🔍 Process ${photos.length} photo${photos.length===1?'':'s'}`}
 $('#cam').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 $('#pick').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
-$('#thumbs').addEventListener('click',e=>{const i=[...$('#thumbs').children].indexOf(e.target);if(i>=0){photos.splice(i,1);addFiles([])}});
+$('#thumbs').addEventListener('click',e=>{const i=[...$('#thumbs').children].indexOf(e.target.closest('button'));if(i>=0&&!reading){photos.splice(i,1);addFiles([])}});
 
 /* ---------- what we have ---------- */
 let have=[];
@@ -168,13 +171,7 @@ function drawHave(){
 }
 $('#have').addEventListener('change',e=>{const i=e.target.dataset.h;if(i==null)return;have[i].on=e.target.checked;drawHave()});
 $('#haveF').addEventListener('submit',e=>{e.preventDefault();const v=$('#haveI').value.trim();if(!v)return;have.push({t:v,on:true});$('#haveI').value='';drawHave()});
-$('#skipPhoto').addEventListener('click',e=>{e.preventDefault();drawHave();$('#haveI').focus()});
-$('#readB').addEventListener('click',async()=>{const b=$('#readB');busy(b,true,'Looking in the fridge…');msg('');
-  try{const j=await post({a:'g_photo',images:photos.map(p=>({type:'image/jpeg',data:p.split(',')[1]}))});
-    const seen=new Set(have.map(h=>h.t.toLowerCase()));
-    j.items.forEach(t=>{if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());have.push({t,on:!/\?$/.test(t)})}});
-    drawHave();$('#haveC').scrollIntoView({behavior:'smooth'})}
-  catch(err){msg(fixErr(err))}finally{busy(b,false)}});
+$('#readB').addEventListener('click',()=>{drawHave();$('#haveC').scrollIntoView({behavior:'smooth'})});
 
 /* ---------- recipes ---------- */
 let recs=[],shown=[];
@@ -239,16 +236,28 @@ function drawDays(){document.querySelectorAll('#days button').forEach(b=>b.class
 $('#days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;try{localStorage.setItem('fp-groc-days',days)}catch(x){}drawDays()});
 get('load').then(j=>{plan=j||{};drawDays()}).catch(()=>{plan={};drawDays()});drawDays();
 
-$('#restB').addEventListener('click',async()=>{const b=$('#restB');busy(b,true,photos.length?'Checking the fridge…':'Working it out…');msg('');
+/* what the last processed photos showed, so a new list made after they are cleared still knows */
+let seenStock={};
+const haveIt=t=>{const k=key(t);return !!k&&have.some(h=>h.on&&key(h.t)===k)};
+$('#restB').addEventListener('click',()=>restock($('#restB'),[]));
+$('#procB').addEventListener('click',()=>restock($('#procB'),photos.slice()));
+async function restock(b,sent){if(reading)return;reading=true;busy(b,true,sent.length?'Processing…':'Working it out…');msg('');let ok=false;
   const ms=days?plannedMeals().filter(m=>m.id):[];
-  try{const j=await post({a:'g_restock',images:photos.map(p=>({type:'image/jpeg',data:p.split(',')[1]})),stock,meals:ms.map(m=>({id:m.id,label:m.label}))});
-    rest=[];
+  try{const j=await post({a:'g_restock',images:sent.map(p=>({type:'image/jpeg',data:p.split(',')[1]})),stock,meals:ms.map(m=>({id:m.id,label:m.label}))});
+    ok=true;rest=[];
+    if(sent.length){seenStock={};(j.stock||[]).forEach(s=>{seenStock[key(s.item)]=s})}
+    else{j.stock=(j.stock||[]).map(s=>s.status==='unsure'&&seenStock[key(s.item)]?{...seenStock[key(s.item)],item:s.item}:s);
+      (j.meals||[]).forEach(m=>(m.need||[]).forEach(n=>{if(haveIt(n.item))n.have=true}))}
     (j.stock||[]).forEach(s=>rest.push({t:s.item,sec:'stock',st:s.status,note:s.note,on:s.status==='low'||s.status==='missing',why:s.status==='low'?'Running low':'Out'}));
     ms.map(pm=>(j.meals||[]).find(m=>m.id===pm.id)).filter((m,i,a)=>m&&a.indexOf(m)===i).forEach(m=>{const pm=ms.find(x=>x.id===m.id);(m.need||[]).forEach(n=>rest.push({t:n.item,sec:m.id,head:pm?pm.label+' · '+pm.name:'Recipe',on:!n.have,have:n.have,why:pm?pm.name+' ('+pm.label+')':''}))});
-    if(j.seen&&j.seen.length){const seen=new Set(have.map(h=>h.t.toLowerCase()));j.seen.forEach(t=>{if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());have.push({t,on:true})}})}
+    if(j.seen&&j.seen.length){const seen=new Set(have.map(h=>h.t.toLowerCase()));j.seen.forEach(t=>{if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());have.push({t,on:!/\?$/.test(t)})}})}
+    if(sent.length)drawHave();
     if(j.noai)msg('Tick what you need. (Photos and automatic checking need the Claude key in the Google script.)');
-    drawRest();$('#restC').hidden=false;$('#restC').scrollIntoView({behavior:'smooth'})}
-  catch(err){msg(fixErr(err))}finally{busy(b,false)}});
+    drawRest();$('#restC').hidden=false;if(sent.length)msg('✅ Photos processed and cleared. Your shopping list and what you have are below.',true);$('#restC').scrollIntoView({behavior:'smooth'})}
+  catch(err){msg(fixErr(err)+(sent.length&&!ok?'<br>Your photos are still here, so you can try again.':''))}
+  finally{busy(b,false);reading=false;
+    // Clear only what was read: a photo added meanwhile stays.
+    if(ok)sent.forEach(p=>{const i=photos.indexOf(p);if(i>=0)photos.splice(i,1)});addFiles([])}}
 function drawRest(){const onList=new Set(items.map(x=>key(x.title)));let html='',last='';
   rest.forEach((r,i)=>{const head=r.sec==='stock'?'🧊 Always in stock':r.head;
     if(head!==last){if(last)html+='</ul>';html+=`<h3 class="sub">${esc(head)}</h3><ul>`;last=head}
