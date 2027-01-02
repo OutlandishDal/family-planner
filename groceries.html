@@ -86,6 +86,12 @@ li.chk .tag.low{background:rgba(255,176,32,.2);color:#ffcf70}li.chk .tag.missing
     <div class="row" style="margin-top:10px" id="noPhR"><button class="pri" id="restB">🛒 Make my shopping list</button><button id="readB">💡 Dinner ideas</button></div>
   </section>
 
+  <section class="card" id="offC" hidden><h2>Take off the list? <small>untick what to keep</small></h2>
+    <p class="mut" style="margin:0 0 4px">The photos show you already have these. Nothing comes off until you tap the button.</p>
+    <ul id="off"></ul>
+    <div class="row" style="margin-top:10px"><button class="pri" id="offB"></button></div>
+  </section>
+
   <section class="card" id="restC" hidden><h2>Shopping list <small>untick what you don't need</small></h2>
     <div id="rest"></div>
     <div class="row" style="margin-top:10px"><button class="pri" id="restAddB">Add to grocery list</button></div>
@@ -253,11 +259,41 @@ async function restock(b,sent){if(reading)return;reading=true;busy(b,true,sent.l
     if(j.seen&&j.seen.length){const seen=new Set(have.map(h=>h.t.toLowerCase()));j.seen.forEach(t=>{if(!seen.has(t.toLowerCase())){seen.add(t.toLowerCase());have.push({t,on:!/\?$/.test(t)})}})}
     if(sent.length)drawHave();
     if(j.noai)msg('Tick what you need. (Photos and automatic checking need the Claude key in the Google script.)');
-    drawRest();$('#restC').hidden=false;if(sent.length)msg('✅ Photos processed and cleared. Your shopping list and what you have are below.',true);$('#restC').scrollIntoView({behavior:'smooth'})}
+    if(sent.length){await loadList();findOff(j)}
+    drawRest();$('#restC').hidden=false;
+    if(sent.length)msg('✅ Photos processed and cleared. '+(off.length?'Check what can come off your grocery list below.':'Nothing on your grocery list looks like something you already have.'),true);
+    $(sent.length&&off.length?'#offC':'#restC').scrollIntoView({behavior:'smooth'})}
   catch(err){msg(fixErr(err)+(sent.length&&!ok?'<br>Your photos are still here, so you can try again.':''))}
   finally{busy(b,false);reading=false;
     // Clear only what was read: a photo added meanwhile stays.
     if(ok)sent.forEach(p=>{const i=photos.indexOf(p);if(i>=0)photos.splice(i,1)});addFiles([])}}
+/* ---------- take off the list what the photos show we have: the family checks it first ---------- */
+let off=[];
+const one=w=>/ies$/.test(w)&&w.length>4?w.slice(0,-3)+'y':/(oes|shes|ches|xes|sses)$/.test(w)?w.slice(0,-2):/[^su]s$/.test(w)?w.slice(0,-1):w;
+const wordsOf=t=>t.toLowerCase().replace(/\(.*?\)/g,' ').replace(/\b(cups?|tbsp|tsp|lbs?|oz|g|kg|ml|l|cans?|bags?|packs?|bunch|of|fresh|large|small)\b/g,' ').replace(/[^a-z ]/g,' ').split(' ').filter(w=>w.length>1).map(one);
+function findOff(j){
+  const low=new Set((j.stock||[]).filter(s=>s.status==='low'||s.status==='missing').map(s=>wordsOf(s.item).join(' ')));
+  const seen=[...(j.seen||[]),...(j.stock||[]).filter(s=>s.status==='have').map(s=>s.item)].map(t=>({t:t.replace(/\?$/,''),sure:!/\?$/.test(t),w:wordsOf(t)})).filter(s=>s.w.length&&!low.has(s.w.join(' ')));
+  off=[];
+  items.forEach(x=>{const w=wordsOf(x.title);if(!w.length||low.has(w.join(' ')))return;
+    const same=s=>s.w.length===w.length&&s.w.every(y=>w.includes(y)),near=s=>s.w.every(y=>w.includes(y))||w.every(y=>s.w.includes(y));
+    const s=seen.find(s=>s.sure&&same(s))||seen.find(same)||seen.find(near);if(!s)return;
+    const forMeal=((x.note||'').match(/For: .*/)||[''])[0];
+    // Ticked only when it is plainly the same thing. A meal may need more than what is in the fridge, so those start unticked.
+    off.push({id:x.id,t:x.title,on:s.sure&&same(s)&&!forMeal,why:[same(s)?(s.sure?'':'Not sure from the photo'):'Photo shows '+s.t,forMeal&&forMeal+' (check you have enough)'].filter(Boolean).join(' · ')})});
+  drawOff()}
+function drawOff(){$('#offC').hidden=!off.length;
+  $('#off').innerHTML=off.map((o,i)=>`<li class="chk"><label><input type="checkbox" data-oi="${i}" ${o.on?'checked':''}><span>${esc(o.t)}${o.why?`<small>${esc(o.why)}</small>`:''}</span></label></li>`).join('');offCount()}
+function offCount(){const n=off.filter(o=>o.on).length;$('#offB').textContent=n?`Remove ${n} item${n>1?'s':''} from ${$('#listName').textContent}`:'Nothing ticked';$('#offB').disabled=!n}
+$('#off').addEventListener('change',e=>{const i=e.target.dataset.oi;if(i==null)return;off[i].on=e.target.checked;offCount()});
+$('#offB').addEventListener('click',async()=>{const b=$('#offB'),pick=off.filter(o=>o.on);if(!pick.length)return;busy(b,true,'Removing…');msg('');
+  $('#off').querySelectorAll('input').forEach(c=>c.disabled=true);
+  const gone=[];let err='';
+  for(const o of pick){if(!items.some(x=>x.id===o.id)){gone.push(o);continue}  // already ticked off on the list
+    try{await post({a:'g_done',id:o.id});gone.push(o);items=items.filter(x=>x.id!==o.id)}catch(e){err=fixErr(e)}}
+  busy(b,false);off=off.filter(o=>!gone.includes(o));drawOff();drawList();drawRest();
+  if(err)msg(`${gone.length?`Removed ${gone.length}, but `:''}${pick.length-gone.length} couldn’t be removed. They’re still ticked, so you can try again.<br>${err}`);
+  else msg(`✅ Removed ${gone.length} item${gone.length===1?'':'s'}: ${esc(gone.map(o=>o.t).join(', '))}. They’re under Completed in To Do if you need one back.`,true)});
 function drawRest(){const onList=new Set(items.map(x=>key(x.title)));let html='',last='';
   rest.forEach((r,i)=>{const head=r.sec==='stock'?'🧊 Always in stock':r.head;
     if(head!==last){if(last)html+='</ul>';html+=`<h3 class="sub">${esc(head)}</h3><ul>`;last=head}
